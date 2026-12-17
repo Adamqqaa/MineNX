@@ -1,4 +1,4 @@
-# MineNX Toggle 1.2.0
+# MineNX Toggle 1.2.1
 
 [English](#english) · [Русский](#русский)
 
@@ -30,7 +30,7 @@ export PATH="$DEVKITPRO/tools/bin:$PATH"
 curl -fL https://github.com/Adamqqaa/PersonaNX/releases/download/v2.0/PersonaNX-HOME.zip -o persona-home.zip
 (cd home && bash build.sh)
 bash toggle/build.sh
-python3 toggle/package.py 0.23.2 persona-home.zip
+python3 toggle/package.py 0.23.3 persona-home.zip
 python3 toggle/manifest.py
 bash toggle/test.sh
 bash toggle/test-self.sh
@@ -92,7 +92,7 @@ export PATH="$DEVKITPRO/tools/bin:$PATH"
 curl -fL https://github.com/Adamqqaa/PersonaNX/releases/download/v2.0/PersonaNX-HOME.zip -o persona-home.zip
 (cd home && bash build.sh)
 bash toggle/build.sh
-python3 toggle/package.py 0.23.2 persona-home.zip
+python3 toggle/package.py 0.23.3 persona-home.zip
 python3 toggle/manifest.py
 bash toggle/test.sh
 bash toggle/test-self.sh
