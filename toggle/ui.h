@@ -31,7 +31,7 @@ static FT_Face font;
 static unsigned char *photo;
 static int pw,ph;
 static Color pixels[H][W];
-static const char *scenes[]={"Вишнёвая роща","Тайга","Пустыня"};
+static const char *scenes[]={"Cherry Grove","Taiga","Desert"};
 #ifdef __SWITCH__
 #define EMBED(id,path) extern const unsigned char id[],id##End[]; \
  asm(".pushsection .rodata.ui,\"a\"\n.balign 16\n"#id":\n.incbin \"" path "\"\n"#id"End:\n.popsection\n")
@@ -148,7 +148,7 @@ static void gallery(void){
  }
  box(88,171,176,36,18,0x171e2b);
  box(104,184,10,10,5,0x9fbbff);
- text(124,195,16,WHITE,"Предпросмотр");
+ text(124,195,16,WHITE,"Preview");
  strong(94,528,34,WHITE,scenes[ui.scene]);
  text(95,570,19,0xd7dded,"MineNX HOME");
  for(int i=0,x=568;i<3;i++){
@@ -183,65 +183,65 @@ static void render(void){
  if(ui.page==START){
   box(875,37,345,54,16,0x2a344f);
   key(894,49,"X",BLUE,0x19213a);
-  strong(940,71,19,WHITE,"Обновление Toggle");
+  strong(940,71,19,WHITE,"Update Toggle");
  }else right(1218,73,19,SOFT,"Adamqqaa / MineNX");
  box(60,112,1160,1,0,LINE);
  gallery();panel(704,516);
  bool installed=ui.version[0],canRestore=installed&&ui.backup;
  char t[100];
  if(ui.page==START){
-  header("СИСТЕМНОЕ МЕНЮ","MineNX HOME",BLUE);
-  body(310,"Версия MineNX");
-  right(1180,310,19,installed?GREEN:WHITE,installed?ui.version:"Нет данных");
+  header("SYSTEM MENU","MineNX HOME",BLUE);
+  body(310,"HOME version");
+  right(1180,310,19,installed?GREEN:WHITE,installed?ui.version:"Unknown");
   box(741,331,442,1,0,LINE);
-  body(371,"Резервная копия");right(1180,371,19,ui.backup?GREEN:SOFT,ui.backup?"Сохранена":"Не создана");
-  button(418,installed?"Проверить HOME":"Установить HOME","A",!ui.selection,false);
-  button(506,"Вернуть прежнее меню","Y",ui.selection,!canRestore);
+  body(371,"Backup");right(1180,371,19,ui.backup?GREEN:SOFT,ui.backup?"Saved":"None");
+  button(418,installed?"Check for HOME updates":"Install HOME","A",!ui.selection,false);
+  button(506,"Restore previous menu","Y",ui.selection,!canRestore);
  }else if(ui.page==CURRENT){
-  header("MINENX TOGGLE","Версия актуальна",GREEN);
-  body(310,"Установлена последняя версия");
+  header("MINENX TOGGLE","Up to date",GREEN);
+  body(310,"You have the latest version of");
   body(343,"MineNX Toggle " TOGGLE_VERSION ".");
-  body(378,"Для проверки HOME нажмите B, затем A.");
-  button(506,"Назад","B",true,false);
+  body(378,"Press B, then A to check HOME.");
+  button(506,"Back","B",true,false);
  }else if(ui.self&&ui.page==CONFIRM){
-  header("ОБНОВЛЕНИЕ TOGGLE","Обновить установщик?",BLUE);
+  header("TOGGLE UPDATE","Update Toggle?",BLUE);
   snprintf(t,sizeof t,"%s   →   %s    /    %s",TOGGLE_VERSION,ui.remote,ui.size);
   text(741,300,21,WHITE,t);
-  body(345,"Сохраним копию текущего NRO.");
-  body(378,"Меню HOME останется прежним.");
-  button(418,"Скачать и обновить","A",!ui.selection,false);
-  button(506,"Отмена","B",ui.selection,false);
+  body(345,"Your current NRO will be backed up.");
+  body(378,"HOME will stay unchanged.");
+  button(418,"Download and update","A",!ui.selection,false);
+  button(506,"Cancel","B",ui.selection,false);
  }else if(ui.page==CONFIRM){
   bool same=!strcmp(ui.version,ui.remote);
-  header("ВЕРСИЯ НА GITHUB",same?"Версия актуальна":installed?"Обновить MineNX?":"Установить HOME?",BLUE);
+  header("GITHUB RELEASE",same?"Up to date":installed?"Update HOME?":"Install HOME?",BLUE);
   snprintf(t,sizeof t,"MineNX HOME  %s   /   %s",ui.remote,ui.size);
   text(741,300,20,WHITE,t);
-  text(741,345,18,AMBER,"Тестовая сборка для emuMMC.");
-  body(378,"Закройте игру перед заменой HOME.");
-  button(418,same?"Переустановить":"Скачать и установить","A",!ui.selection,false);
-  button(506,"Отмена","B",ui.selection,false);
+  text(741,345,18,AMBER,"Test build for emuMMC.");
+  body(378,"Close your game before installing HOME.");
+  button(418,same?"Reinstall":"Download and install","A",!ui.selection,false);
+  button(506,"Cancel","B",ui.selection,false);
  }else if(ui.page==RESTORE){
-  header("РЕЗЕРВНАЯ КОПИЯ","Вернуть прежнее меню?",AMBER);
-  body(302,"Будут восстановлены файлы,");
-  body(333,"сохранённые перед первой установкой.");
-  body(377,"Подключение к сети не требуется.");
-  button(418,"Восстановить","Y",!ui.selection,false);
-  button(506,"Отмена","B",ui.selection,false);
+  header("BACKUP","Restore HOME?",AMBER);
+  body(302,"This restores the files saved");
+  body(333,"before the first installation.");
+  body(377,"No internet connection required.");
+  button(418,"Restore","Y",!ui.selection,false);
+  button(506,"Cancel","B",ui.selection,false);
  }else if(ui.page==DONE&&ui.self){
-  header("ГОТОВО","Установщик обновлён",GREEN);
+  header("DONE","Toggle updated",GREEN);
   snprintf(t,sizeof t,"MineNX Toggle %s",ui.remote);
   text(741,310,21,WHITE,t);
-  body(350,"Консоль перезагружать не нужно.");
-  button(418,"Открыть новую версию","X",!ui.selection,false);
-  button(506,"Выйти","+",ui.selection,false);
+  body(350,"No console restart needed.");
+  button(418,"Open new version","X",!ui.selection,false);
+  button(506,"Exit","+",ui.selection,false);
  }else if(ui.page==DONE){
-  header("ГОТОВО",ui.restored?"Меню восстановлено":"MineNX установлен",GREEN);
-  body(309,"Изменения вступят в силу после");
-  body(341,"перезагрузки консоли.");
-  button(418,"Перезагрузить","X",!ui.selection,false);
-  button(506,"Перезагрузить позже","+",ui.selection,false);
+  header("DONE",ui.restored?"HOME restored":"MineNX installed",GREEN);
+  body(309,"Restart your console to apply");
+  body(341,"the changes.");
+  button(418,"Restart now","X",!ui.selection,false);
+  button(506,"Restart later","+",ui.selection,false);
  }else if(ui.page==ERROR_PAGE){
-  header("ВНИМАНИЕ","Сообщение установщика",RED);
+  header("ATTENTION","Installer message",RED);
   char *s=ui.issue;
   for(int y=298;*s&&y<487;y+=30){
    char row[180];int i=0;
@@ -250,14 +250,14 @@ static void render(void){
    if(s[i])for(int k=i;k>i/2;k--)if(s[k]==' '){i=k;break;}
    row[i]=0;text(741,y,18,WHITE,row);s+=i;while(*s==' ')s++;
   }
-  button(506,"Назад","B",true,false);
+  button(506,"Back","B",true,false);
  }else{
-  const char *label=ui.page==CHECK?"Проверка версии":ui.page==DOWNLOAD?(ui.self?"Загрузка NRO":"Загрузка архива"):ui.page==VERIFY?(ui.self?"Проверка и замена NRO":"Проверка SHA-256"):ui.page==SAVE?"Резервная копия":ui.page==WRITE?"Установка HOME":"Восстановление";
-  header(ui.self?"ОБНОВЛЕНИЕ TOGGLE":ui.page==RESTORING?"ВОЗВРАТ HOME":"УСТАНОВКА",label,BLUE);
+  const char *label=ui.page==CHECK?"Checking version":ui.page==DOWNLOAD?(ui.self?"Downloading NRO":"Downloading archive"):ui.page==VERIFY?(ui.self?"Verifying and replacing NRO":"Checking SHA-256"):ui.page==SAVE?"Creating backup":ui.page==WRITE?"Installing HOME":"Restoring HOME";
+  header(ui.self?"TOGGLE UPDATE":ui.page==RESTORING?"RESTORE HOME":"INSTALLATION",label,BLUE);
   if(ui.page==DOWNLOAD){
    snprintf(t,sizeof t,"%d%%",ui.percent);strong(740,354,48,WHITE,t);
    right(1182,354,19,SOFT,ui.size);
-  }else body(349,ui.page==CHECK?"Соединение с GitHub…":"Обработка файлов…");
+  }else body(349,ui.page==CHECK?"Connecting to GitHub…":"Processing files…");
   if(ui.page==DOWNLOAD){
    box(741,386,442,13,6,0x141a29);
    int filled=442*ui.percent/100;
@@ -265,20 +265,20 @@ static void render(void){
   }else if(!ui.self&&(ui.page==VERIFY||ui.page==SAVE||ui.page==WRITE)){
    int current=ui.page-VERIFY;
    for(int i=0;i<3;i++)box(741+i*150,386,140,10,5,i<current?GREEN:i==current?BLUE:0x141a29);
-   snprintf(t,sizeof t,"Этап %d из 3",current+1);
+   snprintf(t,sizeof t,"Step %d of 3",current+1);
    body(435,t);
   }
-  body(511,"Не выключайте консоль");
-  body(543,"и не извлекайте microSD.");
+  body(511,"Keep your console on and");
+  body(543,"leave the microSD card inserted.");
  }
  box(60,647,1160,1,0,LINE);
  text(62,690,18,SOFT,"Toggle  " TOGGLE_VERSION);
  if(ui.page==START){
   box(733,667,35,27,7,SOFT);box(774,667,35,27,7,SOFT);
   strong(745,687,17,0x151a24,"L");strong(785,687,17,0x151a24,"R");
-  text(822,688,19,WHITE,"Сменить вид");
-  key(1078,666,"+",WHITE,0x151a24);text(1120,688,19,WHITE,"Выход");
+  text(822,688,19,WHITE,"Change view");
+  key(1078,666,"+",WHITE,0x151a24);text(1120,688,19,WHITE,"Exit");
  }else if(ui.page==CONFIRM||ui.page==RESTORE||ui.page==DONE){
-  right(1218,689,19,SOFT,"↑  ↓    Выбор       A    Подтвердить");
+  right(1218,689,19,SOFT,"↑  ↓    Select       A    Confirm");
  }
 }

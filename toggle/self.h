@@ -39,37 +39,37 @@ static bool isToggle(Part part,const char *version){
 static bool replaceToggle(const char *path,Part next,const Release *r,const char *current){
  char target[512],stage[544],backupPath[544],hex[65];
  if(!togglePath(path,target)||!newer(r->version,current))
-  return fail("Обновление отменено. Проверьте путь и версию Toggle.");
+  return fail("Update cancelled. Check the Toggle path and version.");
  digest(next.data,next.len,hex);
  if(next.len!=r->size||strcmp(hex,r->hash)||!isToggle(next,r->version))
-  return fail("Проверка NRO не пройдена. Установщик не изменён.");
+  return fail("NRO verification failed. The installer is unchanged.");
  Part old={0};
- if(!load(target,&old))return fail("Не удалось открыть текущий NRO.");
+ if(!load(target,&old))return fail("Could not open the current NRO.");
  bool valid=isToggle(old,current);
  free((void*)old.data);
- if(!valid)return fail("На карте другой файл или версия Toggle. Перезапустите приложение.");
+ if(!valid)return fail("The Toggle file or version on the card has changed. Restart Toggle.");
  snprintf(stage,sizeof stage,"%s.new",target);
  snprintf(backupPath,sizeof backupPath,"%s.%s.bak",target,current);
  if(exists(stage)||exists(backupPath))
-  return fail("Рядом с NRO есть .new или копия этой версии. Проверьте папку на карте.");
+  return fail("A .new file or a backup of this version already exists. Check the NRO folder.");
  if(!put(stage,next)||!flushSD()){
   remove(stage);
-  return fail("Не удалось записать обновление. Проверьте место на microSD.");
+  return fail("Could not write the update. Check available space on the microSD card.");
  }
  if(rename(target,backupPath)){
   remove(stage);
-  return fail("NRO занят. Закройте Toggle и повторите запуск из hbmenu.");
+  return fail("NRO in use. Close Toggle and reopen it from hbmenu.");
  }
  if(rename(stage,target)){
-  if(rename(backupPath,target))return fail("Верните файлу .bak прежнее имя NRO в папке switch.");
+  if(rename(backupPath,target))return fail("Rename the .bak file to the original NRO filename in the switch folder.");
   remove(stage);flushSD();
-  return fail("Замена не удалась. Прежняя версия возвращена.");
+  return fail("Replacement failed. The previous version was restored.");
  }
  if(!flushSD()||!matches(target,next)){
   if(rename(target,stage)||rename(backupPath,target)||!flushSD())
-   return fail("Ошибка записи. Сохраните .bak и проверьте файл NRO на карте.");
+   return fail("Write failed. Keep the .bak file and check the NRO on the card.");
   remove(stage);
-  return fail("Ошибка проверки на карте. Прежняя версия возвращена.");
+  return fail("Verification on the card failed. The previous version was restored.");
  }
  return true;
 }

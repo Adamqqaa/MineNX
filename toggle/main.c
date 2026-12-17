@@ -73,7 +73,7 @@ static size_t receive(char *p,size_t size,size_t count,void *user){
  return n;
 }
 static bool download(const char *url,Buffer *buf){
- CURL *c=curl_easy_init();if(!c)return fail("Не удалось подключиться к сети.");
+ CURL *c=curl_easy_init();if(!c)return fail("Could not connect to the network.");
  curl_easy_setopt(c,CURLOPT_URL,url);
  curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);
  curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);
@@ -91,7 +91,7 @@ static bool download(const char *url,Buffer *buf){
  CURLcode res=curl_easy_perform(c);long status=0;
  curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);curl_easy_cleanup(c);
  if(res!=CURLE_OK||status!=200){
-  snprintf(error,sizeof error,"Проверьте подключение к GitHub. HTTP %ld / %s",status,curl_easy_strerror(res));return false;
+  snprintf(error,sizeof error,"Check your connection to GitHub. HTTP %ld / %s",status,curl_easy_strerror(res));return false;
  }
  return true;
 }
@@ -112,13 +112,13 @@ static bool lookup(bool self,Release *out){
  }
  if(!best.version[0]){
   if(error[0])return false;
-  return fail("Не удалось проверить релизы GitHub. Повторите позже.");
+  return fail("Could not check GitHub releases. Try again later.");
  }
  error[0]=0;
  if(!self&&(newer("0.23.3",best.version)||(ui.version[0]&&newer(ui.version,best.version))))
-  return fail("GitHub вернул устаревшую версию HOME. Повторите позже.");
+  return fail("GitHub returned an older HOME version. Try again later.");
  if(self&&(strlen(best.version)>=16||newer(TOGGLE_VERSION,best.version)))
-  return fail("Проверьте версию Toggle на GitHub.");
+  return fail("Check the Toggle version on GitHub.");
  *out=best;
  return true;
 }
@@ -126,11 +126,11 @@ static bool install(void){
  Release rel={0};
  if(!lookup(false,&rel))return false;
  snprintf(ui.remote,sizeof ui.remote,"%s",rel.version);
- snprintf(ui.size,sizeof ui.size,"%.1f МиБ",rel.size/1048576.);
+ snprintf(ui.size,sizeof ui.size,"%.1f MiB",rel.size/1048576.);
  screen(CONFIRM);
  if(waitKey(HidNpadButton_A|HidNpadButton_B)!=HidNpadButton_A)return false;
  char url[192];snprintf(url,sizeof url,"https://github.com/Adamqqaa/MineNX/releases/download/v%s-home/MineNX-HOME.zip",rel.version);
- Buffer zip={malloc(rel.size),0,rel.size};if(!zip.data)return fail("Мало памяти. Запустите hbmenu с зажатой R.");
+ Buffer zip={malloc(rel.size),0,rel.size};if(!zip.data)return fail("Low memory. Hold R while starting a game to open hbmenu.");
  Part files[NFILES]={{0}},prior[NFILES]={{0}};
  screen(DOWNLOAD);
  bool ok=download(url,&zip);
@@ -138,7 +138,7 @@ static bool install(void){
  if(ok){
   screen(SAVE);
   ok=folders()&&backup();
-  if(ok&&!originals(prior))ok=fail("Не удалось проверить резервную копию.");
+  if(ok&&!originals(prior))ok=fail("Could not verify the backup.");
   if(ok&&!exists(VERSION_FILE))ok=checkOriginals(prior);
   releaseParts(prior);
   if(ok){screen(WRITE);ok=apply(files,rel.version);}
@@ -151,15 +151,15 @@ static bool updateToggle(void){
  if(!newer(r.version,TOGGLE_VERSION)){
   screen(CURRENT);waitKey(HidNpadButton_B);return false;
  }
- if(!selfPath[0])return fail("Запустите Toggle из папки switch через hbmenu.");
+ if(!selfPath[0])return fail("Use hbmenu to launch Toggle from the switch folder.");
  snprintf(ui.remote,sizeof ui.remote,"%s",r.version);
- snprintf(ui.size,sizeof ui.size,"%.1f МиБ",r.size/1048576.);
+ snprintf(ui.size,sizeof ui.size,"%.1f MiB",r.size/1048576.);
  screen(CONFIRM);
  if(waitKey(HidNpadButton_A|HidNpadButton_B)!=HidNpadButton_A)return false;
  char url[192];
  snprintf(url,sizeof url,"https://github.com/Adamqqaa/MineNX/releases/download/toggle-v%s/MineNX-Toggle.nro",r.version);
  Buffer nro={malloc(r.size),0,r.size};
- if(!nro.data)return fail("Мало памяти. Запустите hbmenu с зажатой R.");
+ if(!nro.data)return fail("Low memory. Hold R while starting a game to open hbmenu.");
  screen(DOWNLOAD);
  bool ok=download(url,&nro);
  if(ok){
@@ -170,23 +170,23 @@ static bool updateToggle(void){
  return ok;
 }
 static bool online(void){
- if(R_FAILED(nifmInitialize(NifmServiceType_User)))return fail("Сетевая служба недоступна.");
+ if(R_FAILED(nifmInitialize(NifmServiceType_User)))return fail("Network service unavailable.");
  bool ok=false;
- if(R_FAILED(socketInitializeDefault()))fail("Не удалось открыть сетевое соединение.");
+ if(R_FAILED(socketInitializeDefault()))fail("Could not open a network connection.");
  else{
-  if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("Не удалось запустить HTTPS.");
+  if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("Could not start HTTPS.");
   else{ok=ui.self?updateToggle():install();curl_global_cleanup();}
   socketExit();
  }
  nifmExit();return ok;
 }
 static bool restore(void){
- if(!exists(VERSION_FILE)||!exists(BACKUP))return fail("Нет установки через MineNX Toggle.");
+ if(!exists(VERSION_FILE)||!exists(BACKUP))return fail("No HOME installation found for MineNX Toggle.");
  screen(RESTORE);
  if(waitKey(HidNpadButton_Y|HidNpadButton_B)!=HidNpadButton_Y)return false;
  screen(RESTORING);
  Part files[NFILES]={{0}};
- bool ok=originals(files)?apply(files,NULL):fail("Копия повреждена. Файлы не изменены.");
+ bool ok=originals(files)?apply(files,NULL):fail("Backup corrupted. No files were changed.");
  releaseParts(files);return ok;
 }
 static void startup(const char *stage,unsigned code){
@@ -228,14 +228,14 @@ int main(int argc,char **argv){
     if(ui.self){
      char args[520];snprintf(args,sizeof args,"\"%s\"",selfPath);
      if(!envHasNextLoad()||R_FAILED(envSetNextLoad(selfPath,args))){
-      strcpy(ui.issue,"Обновление установлено. Откройте Toggle снова через hbmenu.");
+      strcpy(ui.issue,"Update installed. Reopen Toggle from hbmenu.");
       screen(ERROR_PAGE);waitKey(HidNpadButton_B);
      }
      break;
     }
     if(R_SUCCEEDED(spsmInitialize())){Result rc=spsmShutdown(true);spsmExit();if(R_SUCCEEDED(rc))break;}
     if(R_FAILED(appletStartRebootSequence())){
-     strcpy(ui.issue,"Перезагрузите Switch вручную кнопкой POWER.");
+     strcpy(ui.issue,"Restart your Switch manually using the POWER button.");
      screen(ERROR_PAGE);waitKey(HidNpadButton_B);
     }
    }

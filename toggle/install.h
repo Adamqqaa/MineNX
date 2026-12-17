@@ -47,31 +47,31 @@ static unsigned le(const unsigned char *p,int len){
 // Stored ZIP records in a fixed order. Never use an archive path as an output path.
 static bool unpack(const unsigned char *p,size_t n,const Release *r,Part parts[]){
  char hex[65];digest(p,n,hex);
- if(n!=r->size||strcmp(hex,r->hash))return fail("Ошибка SHA-256. Архив повреждён. Файлы не изменены.");
+ if(n!=r->size||strcmp(hex,r->hash))return fail("Archive SHA-256 mismatch. No files were changed.");
  for(int i=0;i<NFILES;i++){
   const char *name=paths[i]+strlen(ROOT);
   size_t k=strlen(name);
   if(n<30+k||le(p,4)!=0x04034b50||le(p+6,4)||le(p+26,2)!=k||
-     le(p+28,2)||memcmp(p+30,name,k))return fail("Неверная структура архива.");
+     le(p+28,2)||memcmp(p+30,name,k))return fail("Invalid archive layout.");
   unsigned size=le(p+18,4);
   const unsigned char *body=p+30+k;
   if(size>n-30-k||size!=le(p+22,4)||size<strlen(magic[i])||
      memcmp(body,magic[i],strlen(magic[i]))||crc32(0,body,size)!=le(p+14,4))
-     return fail("Повреждён файл меню HOME.");
+     return fail("The HOME menu file is damaged.");
   parts[i]=(Part){body,size};p=body+size;n-=30+k+size;
  }
  return (n>=22&&le(p,4)==0x02014b50&&le(p+n-22,4)==0x06054b50&&le(p+n-12,2)==NFILES)
-    ||fail("Архив скачан не полностью.");
+    ||fail("The archive download is incomplete.");
 }
 static bool exists(const char *p){struct stat st;return !stat(p,&st)||errno!=ENOENT;}
 static bool folders(void){
  const char *dirs[]={ROOT "config",ROOT "config/MineNX",ROOT "config/MineNX/toggle",ROOT "config/CardsNX",
    ROOT "switch",ROOT "switch/CardsNX",ROOT "switch/CardsNX/bin",ROOT "switch/CardsNX/bin/menu",
    ROOT "atmosphere/contents",ROOT "atmosphere/contents/0100000000001000"};
- if(!exists(ROOT "atmosphere"))return fail("На карте нет папки atmosphere.");
+ if(!exists(ROOT "atmosphere"))return fail("The atmosphere folder is missing from the microSD card.");
  for(unsigned i=0;i<sizeof dirs/sizeof *dirs;i++){
   const char *dir=dirs[i];
-  struct stat st;if(mkdir(dir,0777)&&(stat(dir,&st)||!S_ISDIR(st.st_mode)))return fail("Не удалось создать папки на microSD.");
+  struct stat st;if(mkdir(dir,0777)&&(stat(dir,&st)||!S_ISDIR(st.st_mode)))return fail("Could not create folders on the microSD card.");
  }
  return true;
 }
@@ -108,14 +108,14 @@ static bool backup(void){
  if(exists(BACKUP))return true;
  char hashes[NFILES][65]={{0}};
  for(int i=0;i<NFILES;i++){
-  if(exists(orig[i]))return fail("Неполная копия. Сохраните файлы из config/MineNX/toggle на компьютере.");
+  if(exists(orig[i]))return fail("Incomplete backup. Copy config/MineNX/toggle to your computer for safekeeping.");
   if(!exists(paths[i]))continue;
-  Part src={0};if(!load(paths[i],&src))return fail("Не удалось прочитать файлы HOME.");
+  Part src={0};if(!load(paths[i],&src))return fail("Could not read the HOME files.");
   digest(src.data,src.len,hashes[i]);
   bool ok=put(orig[i],src);free((void*)src.data);
-  if(!ok)return fail("Не удалось сделать копию. Проверьте свободное место.");
+  if(!ok)return fail("Could not create a backup. Check available space.");
  }
- return (put(BACKUP,(Part){(unsigned char*)hashes,sizeof hashes})&&flushSD())||fail("Ошибка записи резервной копии.");
+ return (put(BACKUP,(Part){(unsigned char*)hashes,sizeof hashes})&&flushSD())||fail("Could not write the backup.");
 }
 static bool originals(Part *out){
  Part h={0};if(!load(BACKUP,&h))return false;
@@ -130,7 +130,7 @@ static bool originals(Part *out){
 }
 static bool checkOriginals(Part *prior){
  for(int i=0;i<NFILES;i++){
-  if(!matches(paths[i],prior[i]))return fail("Файлы на карте изменились. Проверьте config/MineNX/toggle.");
+  if(!matches(paths[i],prior[i]))return fail("Files on the card have changed. Check config/MineNX/toggle.");
  }
  return true;
 }
@@ -140,7 +140,7 @@ static bool apply(Part *parts,const char *version){
  if(!folders())return false;
  for(int i=0;i<NFILES;i++){
   snprintf(stage[i],160,"%s.mnx-new",paths[i]);snprintf(old[i],160,"%s.mnx-old",paths[i]);
-  if(exists(stage[i])||exists(old[i]))return fail("Обновление прервано. Проверьте файлы .mnx-old и .mnx-new.");
+  if(exists(stage[i])||exists(old[i]))return fail("Update interrupted. Check the .mnx-old and .mnx-new files.");
   changed[i]=!matches(paths[i],parts[i]);
  }
  for(int i=0;i<NFILES;i++)if(changed[i]&&parts[i].data){
@@ -161,11 +161,11 @@ static bool apply(Part *parts,const char *version){
   }
  }
  if(!flushSD())goto rollback;
- for(int i=0;i<NFILES;i++)if(moved[i]&&remove(old[i]))return fail("Установлено. Проверьте оставшиеся файлы .mnx-old.");
+ for(int i=0;i<NFILES;i++)if(moved[i]&&remove(old[i]))return fail("Installation complete. Check for leftover .mnx-old files.");
  if(version){
-  if(!put(VERSION_FILE,(Part){(const unsigned char*)version,strlen(version)}))return fail("Меню установлено, но записать версию не удалось.");
- }else if(exists(VERSION_FILE)&&remove(VERSION_FILE))return fail("Меню восстановлено, но номер версии не сброшен.");
- return flushSD()||fail("Ошибка записи на microSD.");
+  if(!put(VERSION_FILE,(Part){(const unsigned char*)version,strlen(version)}))return fail("HOME installed, but the version number could not be saved.");
+ }else if(exists(VERSION_FILE)&&remove(VERSION_FILE))return fail("HOME restored, but the version number could not be cleared.");
+ return flushSD()||fail("Could not write to the microSD card.");
 rollback:;
  bool ok=true;
  for(int k=NFILES-1;k>=0;k--){
@@ -174,5 +174,5 @@ rollback:;
   if(moved[i]&&rename(old[i],paths[i]))ok=false;
   if(created[i]&&exists(stage[i])&&remove(stage[i]))ok=false;
  }
- return fail(flushSD()&&ok?"Карта занята или заполнена. Изменения отменены.":"Ошибка отката! Проверьте карту до перезагрузки.");
+ return fail(flushSD()&&ok?"The card is busy or full. Changes were rolled back.":"Rollback failed. Check the card before restarting.");
 }

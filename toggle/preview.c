@@ -14,17 +14,17 @@ int main(void){
  }
  if(!initArt())return 3;
  shot(START,"first.ppm");
- strcpy(ui.remote,"0.23.1");strcpy(ui.size,"16.5 МиБ");
+ strcpy(ui.remote,"0.23.3");strcpy(ui.size,"16.5 MiB");
  shot(CONFIRM,"confirm.ppm");
  strcpy(ui.version,ui.remote);ui.backup=true;
  shot(START,"toggle.ppm");changeScene(1);
  ui.percent=67;shot(DOWNLOAD,"download.ppm");
  ui.selection=1;shot(RESTORE,"restore.ppm");
  changeScene(2);shot(DONE,"done.ppm");
- strcpy(ui.issue,"Не удалось проверить резервную копию. Проверьте папку config/MineNX/toggle и свободное место на microSD.");
+ strcpy(ui.issue,"Could not verify the backup. Check config/MineNX/toggle and the free space on your microSD card.");
  shot(ERROR_PAGE,"error.ppm");
  ui.self=true;ui.selection=0;changeScene(0);
  shot(CURRENT,"current.ppm");
- strcpy(ui.remote,"1.3.0");strcpy(ui.size,"4.0 МиБ");
+ strcpy(ui.remote,"1.3.0");strcpy(ui.size,"4.0 MiB");
  shot(CONFIRM,"self.ppm");shot(DONE,"updated.ppm");
 }
