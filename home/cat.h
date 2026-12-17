@@ -1,0 +1,101 @@
+#ifdef __SWITCH__
+asm(".pushsection .rodata.cat,\"a\"\n.balign 16\ncatPixels:\n.incbin \"cat.bin\"\n.popsection\n");
+extern const U catPixels[];
+#else
+static U catPixels[64*32];
+#endif
+static float attention;
+static GLuint catBuffer;
+static Vertex fur[36*20];
+static int nf;
+static void catInit(void){
+#ifndef __SWITCH__
+ FILE*f=fopen("cat.bin","rb");if(!f)return;fread(catPixels,sizeof catPixels,1,f);fclose(f);
+#endif
+ glTexSubImage2D(GL_TEXTURE_2D,0,960,800,64,32,GL_RGBA,GL_UNSIGNED_BYTE,catPixels);
+ U mask[32*16];
+ for(int j=0;j<16;j++)for(int i=0;i<32;i++){
+  float x=(i-15.5f)/16,y=(j-7.5f)/8;
+  mask[j*32+i]=rgba(138*ease(1.65f*(1-x*x-y*y)),31,9,13);
+ }
+ glTexSubImage2D(GL_TEXTURE_2D,0,960,832,32,16,GL_RGBA,GL_UNSIGNED_BYTE,mask);
+ glGenBuffers(1,&catBuffer);
+}
+static void patch(Vec*corners,int a,int b,int c,int d,int u,int v,int w,int h,float shade){
+ int ids[]={a,b,c,c,b,d};
+ for(int j=0;j<6;j++){
+  int k=ids[j];Vec p=corners[k];
+  fur[nf++]=(Vertex){{p.x,p.y,p.z,k==b||k==d,k==c||k==d},{960+u,800+v,w,h},0,0,0,1,
+    rgb(76*shade,30*shade,0)&0xffffff};
+ }
+}
+// Local model units are cat skin pixels. Positive local Z points toward the viewer.
+static void part(float x,float y,float z,float w,float h,float depth,int u,int v,int tw,int th,int D,float turn,float pitch,int body){
+ Vec p[8];float co=cosf(turn),si=sinf(turn),cp=cosf(pitch),sp=sinf(pitch);
+ for(int i=0;i<8;i++){
+  float X=(i&1?-.5f:.5f)*w,Y=(i&2?-.5f:.5f)*h,Z=(i&4?-.5f:.5f)*depth;
+  float f=Z*cp-Y*sp,up=Y*cp+Z*sp;
+  p[i]=(Vec){1+.05f*(x+X*co+f*si),.5625f+.05f*(y+up),3.49f-.05f*(z+f*co-X*si)};
+ }
+ if(body){
+  patch(p,4,0,5,1,20,6,6,16,1.04f);
+  patch(p,0,2,1,3,30,6,6,16,.91f);
+  patch(p,6,4,7,5,26,6,4,16,.8f);
+  patch(p,4,0,6,2,26,0,4,6,.86f);
+  patch(p,1,5,3,7,30,0,4,6,.82f);
+  return;
+ }
+ patch(p,0,1,2,3,u+D,v+D,tw,th,.97f);
+ patch(p,5,4,7,6,u+2*D+tw,v+D,tw,th,.76f);
+ patch(p,4,0,6,2,u,v+D,D,th,.87f);
+ patch(p,1,5,3,7,u+D+tw,v+D,D,th,.85f);
+ patch(p,4,5,0,1,u+D,v,tw,D,1.06f);
+ patch(p,2,3,6,7,u+D+tw,v,tw,D,.7f);
+}
+static void bedCat(void){
+ if(!catBuffer)return;
+ P q=view((P){1,.82f,3.49f,0,0});
+ if(q.z<-.98f||fabsf(q.x)>q.z+1.6f||fabsf(q.y)>.57f*q.z+1.3f)return;
+ nf=0;
+ Ui plane[4];int shadow=1;
+ for(int k=0;k<4;k++){
+  P p=view((P){k&1?1.64f:.32f,.565f,k&2?3.13f:3.85f,0,0});
+  if(p.z<.1f){shadow=0;break;}
+  P v=proj(p);
+  plane[k]=(Ui){2*v.x,2*v.y,1.001877f-.120113f*v.z,k&1?992:960,k&2?848:832,~0u};
+ }
+ if(shadow)for(int j=0;j<6;j++)ui[used++]=plane[(int[]){0,2,1,1,2,3}[j]];
+ float breath=.12f*sinf(seconds*2.35f),wake=ease(attention);
+ float nod=3.88f+wake*2.35f+breath*.4f,turn=-.23f+.12f*wake;
+ float twitch=.38f*powf(fmaxf(0,cosf(seconds*1.6f)),8);
+ // Tucked paws, body and two hinged tail segments.
+ for(int i=0;i<2;i++)part(5.2f+i*2.25f,1,2.4f,2,2,5,40,0,2,10,2,0,0,0);
+ part(-.9f,2.4f+breath*.5f,-.8f,15,4.8f+breath,5.6f,0,0,0,0,0,0,0,1);
+ part(-8.8f,.59f,.9f,1.1f,1.1f,6,0,15,1,8,1,.08f,0,0);
+ float swing=.06f*sinf(seconds*2.1f)+twitch;
+ part(-8.56f+3*cosf(swing),.62f,3.9f-3*sinf(swing),1.1f,1.1f,6,4,15,1,8,1,PI*.5f+swing,0,0);
+ // Head and features share one rotating pivot.
+ float hx=6.1f,hz=1.44f;
+ part(5.43f,3.65f+.58f*wake,.25f,3.5f,2.4f,3.2f,20,0,4,16,6,0,0,0);
+ #define HEAD(X,Y,Z,tw,th,D,U,V,I,J,K) part(hx+(X)*cosf(turn)+(Z)*sinf(turn),nod+(Y),hz+(Z)*cosf(turn)-(X)*sinf(turn),tw,th,D,U,V,I,J,K,turn,0,0)
+ HEAD(0,0,0,5,4,5,0,0,5,4,5);
+ HEAD(0,-.94f,2.95f,3,1.9f,1,0,24,3,2,2);
+ for(int i=-1;i<=1;i+=2){
+  HEAD(i*1.94f,2.42f+.18f*twitch,-.46f,1,1.3f,2,i<0?0:6,10,1,1,2);
+  if(wake<.38f||fmodf(seconds,4.9f)<.12f){
+   HEAD(i*1.02f,.51f,2.51f,2.04f,1.04f,.035f,4,0,2,1,1);
+   int start=nf;
+   HEAD(i*1.1f,.26f,2.54f,1.3f,.29f,.03f,1,25,1,1,1);
+   for(int j=start;j<nf;j++)fur[j].radiance=rgb(24,7,0)&0xffffff;
+  }
+ }
+ #undef HEAD
+ glBindBuffer(GL_ARRAY_BUFFER,catBuffer);
+ glBufferData(GL_ARRAY_BUFFER,nf*sizeof(Vertex),fur,GL_STREAM_DRAW);
+ glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),0);
+ glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)12);
+ glVertexAttribPointer(2,4,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)20);
+ glVertexAttribPointer(3,4,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)36);
+ glVertexAttribPointer(4,4,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(Vertex),(void*)52);
+ glDrawArrays(GL_TRIANGLES,0,nf);
+}

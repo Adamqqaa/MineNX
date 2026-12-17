@@ -1,0 +1,9 @@
+*.nro
+*.elf
+*.nacp
+*.zip
+*.o
+/obj/
+/home/main
+/romfs/MineNX/main
+.DS_Store
