@@ -3,18 +3,58 @@
 #include <curl/curl.h>
 #define URL "https://raw.githubusercontent.com/Adamqqaa/MineNX/main/updates/home.txt"
 static PadState pad;
-static void screen(const char *title){
- consoleClear();
- printf("\x1b[2;4H\x1b[32mMineNX Toggle\x1b[0m    /    Adamqqaa/MineNX\n\n   %s\n\n",title);
- consoleUpdate(NULL);
+#include "ui.h"
+static Framebuffer fb;
+static bool closing;
+static void present(void){
+ render();
+ u32 stride=0;
+ u8 *dst=framebufferBegin(&fb,&stride);
+ for(int y=0;y<H;y++)memcpy(dst+stride*y,pixels[y],W*4);
+ framebufferEnd(&fb);
+}
+static void screen(Page page){
+ ui.page=page;
+ ui.selection=(page==RESTORE||page==DONE);
+ if(page==DOWNLOAD)ui.percent=0;
+ present();
 }
 static u64 waitKey(u64 mask){
- while(appletMainLoop()){
-  padUpdate(&pad);u64 down=padGetButtonsDown(&pad)&mask;
-  if(down)return down;
-  consoleUpdate(NULL);
+ bool touching=true;
+ for(;;){
+  if(!appletMainLoop()){closing=true;return HidNpadButton_Plus;}
+  padUpdate(&pad);
+  u64 k=padGetButtonsDown(&pad);
+  HidTouchScreenState ts={0};
+  bool touch=hidGetTouchScreenStates(&ts,1)&&ts.count;
+  bool tap=touch&&!touching;touching=touch;
+  bool start=ui.page==START;
+  bool second=!start||(ui.version[0]&&ui.backup);
+  if(tap){
+   int x=ts.touches[0].x,y=ts.touches[0].y;
+   if(x>=740&&x<1184){
+    if(y>=418&&y<=484&&ui.page!=ERROR_PAGE){ui.selection=0;k=HidNpadButton_A;}
+    if(y>=506&&y<=572&&second){ui.selection=1;k=HidNpadButton_A;}
+   }
+   if(start&&x>=60&&x<678&&y>=144&&y<614)k=HidNpadButton_R;
+   if(start&&x>=1060&&y>645)k=HidNpadButton_Plus;
+  }
+  if(start&&(k&(HidNpadButton_L|HidNpadButton_R|HidNpadButton_AnyLeft|HidNpadButton_AnyRight))){
+   changeScene(ui.scene+((k&(HidNpadButton_L|HidNpadButton_AnyLeft))?-1:1));present();
+  }else if(second&&ui.page!=ERROR_PAGE&&(k&(HidNpadButton_AnyUp|HidNpadButton_AnyDown))){
+   ui.selection^=1;present();
+  }else if(k&HidNpadButton_A){
+   if(ui.page==ERROR_PAGE)return HidNpadButton_B;
+   if(start)return ui.selection?HidNpadButton_Y:HidNpadButton_A;
+   if(ui.page==DONE)return ui.selection?HidNpadButton_Plus:HidNpadButton_X;
+   if(ui.selection)return HidNpadButton_B;
+   return ui.page==RESTORE?HidNpadButton_Y:HidNpadButton_A;
+  }else if((k&HidNpadButton_B)&&(start||ui.page==DONE))return HidNpadButton_Plus;
+  else if(k&mask){
+   if(!start||second||!(k&HidNpadButton_Y))return k&mask;
+  }
+  svcSleepThread(16000000);
  }
- return HidNpadButton_Plus;
 }
 typedef struct{unsigned char *data;size_t len,cap;} Buffer;
 static size_t receive(char *p,size_t size,size_t count,void *user){
@@ -23,19 +63,20 @@ static size_t receive(char *p,size_t size,size_t count,void *user){
  unsigned prev=b->len*100/b->cap;
  memcpy(b->data+b->len,p,n);b->len+=n;
  if(b->cap>1024&&prev!=b->len*100/b->cap){
-  printf("\r   Downloading HOME   %3u%%",(unsigned)(b->len*100/b->cap));consoleUpdate(NULL);
+  ui.percent=(int)(b->len*100/b->cap);
+  present();
  }
  return n;
 }
 static bool download(const char *url,Buffer *buf){
- CURL *c=curl_easy_init();if(!c)return fail("Network initialization failed.");
+ CURL *c=curl_easy_init();if(!c)return fail("Не удалось подключиться к сети.");
  curl_easy_setopt(c,CURLOPT_URL,url);
  curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);
  curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);
  curl_easy_setopt(c,CURLOPT_PROTOCOLS,(long)CURLPROTO_HTTPS);
  curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,(long)CURLPROTO_HTTPS);
  curl_easy_setopt(c,CURLOPT_IPRESOLVE,CURL_IPRESOLVE_V4);
- curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX-Toggle/1.0");
+ curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX-Toggle/1.1");
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
  curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,20L);
@@ -46,85 +87,87 @@ static bool download(const char *url,Buffer *buf){
  CURLcode res=curl_easy_perform(c);long status=0;
  curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);curl_easy_cleanup(c);
  if(res!=CURLE_OK||status!=200){
-  snprintf(error,sizeof error,"HTTP %ld / %s",status,curl_easy_strerror(res));return false;
+  snprintf(error,sizeof error,"Проверьте подключение к GitHub. HTTP %ld / %s",status,curl_easy_strerror(res));return false;
  }
  return true;
 }
 static bool install(void){
  unsigned char meta[256]={0};Buffer info={meta,0,255};Release rel={0};
- screen("Checking GitHub ...");
+ screen(CHECK);
  if(!download(URL,&info))return false;
- if(!parseRelease((char*)meta,&rel))return fail("Invalid update index.");
- char installed[21]={0};
- FILE *f=fopen(VERSION_FILE,"rb");
- if(f){fread(installed,1,20,f);fclose(f);}
- screen(!strcmp(installed,rel.version)?"Up to date. Press A to reinstall or B to return.":"Install / update HOME");
- printf("   MineNX HOME %s    %.1f MiB\n\n",rel.version,rel.size/1048576.);
- printf("   Replaces HOME on this SD card. Experimental build!\n"
-        "   Use a test emuMMC. Save and close your game first.\n"
-        "   Original files: /config/MineNX/toggle/\n\n"
-        "   [A] Download and install    [B] Cancel\n");
- consoleUpdate(NULL);
+ if(!parseRelease((char*)meta,&rel))return fail("Ошибка чтения версии на GitHub.");
+ snprintf(ui.remote,sizeof ui.remote,"%s",rel.version);
+ snprintf(ui.size,sizeof ui.size,"%.1f МиБ",rel.size/1048576.);
+ screen(CONFIRM);
  if(waitKey(HidNpadButton_A|HidNpadButton_B)!=HidNpadButton_A)return false;
  char url[192];snprintf(url,sizeof url,"https://github.com/Adamqqaa/MineNX/releases/download/v%s-home/MineNX-HOME.zip",rel.version);
- Buffer zip={malloc(rel.size),0,rel.size};if(!zip.data)return fail("Not enough memory. Start hbmenu with R.");
+ Buffer zip={malloc(rel.size),0,rel.size};if(!zip.data)return fail("Мало памяти. Запустите hbmenu с зажатой R.");
  Part files[NFILES]={{0}},prior[NFILES]={{0}};
- screen("Keep the SD card inserted.");
- bool ok=download(url,&zip)&&unpack(zip.data,zip.len,&rel,files);
+ screen(DOWNLOAD);
+ bool ok=download(url,&zip);
+ if(ok){screen(VERIFY);ok=unpack(zip.data,zip.len,&rel,files);}
  if(ok){
-  screen("Verifying files and saving original HOME ...");
+  screen(SAVE);
   ok=folders()&&backup();
-  if(ok&&!originals(prior))ok=fail("Backup verification failed.");
+  if(ok&&!originals(prior))ok=fail("Не удалось проверить резервную копию.");
   if(ok&&!exists(VERSION_FILE))ok=checkOriginals(prior);
   releaseParts(prior);
-  if(ok){screen("Installing HOME ...");ok=apply(files,rel.version);}
+  if(ok){screen(WRITE);ok=apply(files,rel.version);}
  }
  free(zip.data);return ok;
 }
 static bool online(void){
- if(R_FAILED(nifmInitialize(NifmServiceType_User)))return fail("Network service unavailable.");
+ if(R_FAILED(nifmInitialize(NifmServiceType_User)))return fail("Сетевая служба недоступна.");
  bool ok=false;
- if(R_FAILED(socketInitializeDefault()))fail("Socket service unavailable.");
+ if(R_FAILED(socketInitializeDefault()))fail("Не удалось открыть сетевое соединение.");
  else{
-  if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("Could not start HTTPS.");
+  if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("Не удалось запустить HTTPS.");
   else{ok=install();curl_global_cleanup();}
   socketExit();
  }
  nifmExit();return ok;
 }
 static bool restore(void){
- if(!exists(VERSION_FILE)||!exists(BACKUP))return fail("No installation by MineNX Toggle.");
- screen("Restore original HOME from the first backup?");
- printf("   [Y] Confirm restore    [B] Cancel\n");consoleUpdate(NULL);
+ if(!exists(VERSION_FILE)||!exists(BACKUP))return fail("Нет установки через MineNX Toggle.");
+ screen(RESTORE);
  if(waitKey(HidNpadButton_Y|HidNpadButton_B)!=HidNpadButton_Y)return false;
+ screen(RESTORING);
  Part files[NFILES]={{0}};
- bool ok=originals(files)?apply(files,NULL):fail("Backup damaged. No changes made.");
+ bool ok=originals(files)?apply(files,NULL):fail("Копия повреждена. Файлы не изменены.");
  releaseParts(files);return ok;
 }
 int main(void){
- consoleInit(NULL);padConfigureInput(1,HidNpadStyleSet_NpadStandard);padInitializeDefault(&pad);
- for(;;){
-  error[0]=0;screen("HOME manager");
-  char ver[21]={0};FILE*f=fopen(VERSION_FILE,"rb");
-  if(f){fread(ver,1,20,f);fclose(f);}
-  printf("   Installed by Toggle: %s\n\n",ver[0]?ver:"none");
-  printf("   [A] Install / check for updates\n   [Y] Restore original HOME (offline)\n   [+] Exit\n");
-  consoleUpdate(NULL);
+ if(!initArt())return 1;
+ if(R_FAILED(framebufferCreate(&fb,nwindowGetDefault(),W,H,PIXEL_FORMAT_RGBA_8888,2)))return 1;
+ if(R_FAILED(framebufferMakeLinear(&fb))){framebufferClose(&fb);return 1;}
+ padConfigureInput(1,HidNpadStyleSet_NpadStandard);padInitializeDefault(&pad);
+ hidInitializeTouchScreen();
+ while(!closing){
+  error[0]=0;memset(ui.version,0,sizeof ui.version);
+  FILE*f=fopen(VERSION_FILE,"rb");
+  if(f){fread(ui.version,1,20,f);fclose(f);}
+  ui.backup=exists(BACKUP);
+  screen(START);
   u64 k=waitKey(HidNpadButton_A|HidNpadButton_Y|HidNpadButton_Plus);
   if(k&HidNpadButton_Plus)break;
   bool ok=(k&HidNpadButton_Y)?restore():online();
   if(ok){
-   screen("Done. Restart the console to apply changes.");
-   printf("   [X] Restart now    [+] Exit and restart later\n");consoleUpdate(NULL);
+   ui.restored=!!(k&HidNpadButton_Y);
+   screen(DONE);
    if(waitKey(HidNpadButton_X|HidNpadButton_Plus)==HidNpadButton_X){
     if(R_SUCCEEDED(spsmInitialize())){Result rc=spsmShutdown(true);spsmExit();if(R_SUCCEEDED(rc))break;}
     if(R_FAILED(appletStartRebootSequence())){
-     screen("Restart manually using POWER. Press + to exit.");waitKey(HidNpadButton_Plus);
+     strcpy(ui.issue,"Перезагрузите Switch вручную кнопкой POWER.");
+     screen(ERROR_PAGE);waitKey(HidNpadButton_B);
     }
    }
    break;
   }
-  if(error[0]){screen(error);printf("   [B] Back\n");consoleUpdate(NULL);waitKey(HidNpadButton_B);}
+  if(!closing&&error[0]){
+   snprintf(ui.issue,sizeof ui.issue,"%s",error);
+   screen(ERROR_PAGE);waitKey(HidNpadButton_B);
+  }
  }
- consoleExit(NULL);return 0;
+ framebufferClose(&fb);stbi_image_free(photo);FT_Done_Face(font);FT_Done_FreeType(library);
+ return 0;
 }
