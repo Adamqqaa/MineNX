@@ -1,7 +1,4 @@
 // MineNX HOME, 2026-12-17. CardsNX 2.2 SMI layout, see switchu/smi_protocol.hpp.
-u32 __nx_applet_type=AppletType_LibraryApplet;
-size_t __nx_heap_size=0x09000000;
-TimeServiceType __nx_time_service_type=TimeServiceType_Menu;
 static u64 suspended;
 static void readStartup(void){
  AppletStorage s;

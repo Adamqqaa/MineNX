@@ -18,7 +18,11 @@ static bool initDisplay(void){
  EGL_NONE};
  if(!eglChooseConfig(display,attr,&cfg,1,&n)||!n)return false;
 #ifdef __SWITCH__
+#ifdef MINENX_HOME
+ surface=eglCreateWindowSurface(display,cfg,&homeWindow,NULL);
+#else
  surface=eglCreateWindowSurface(display,cfg,nwindowGetDefault(),NULL);
+#endif
 #else
  EGLint size[]={EGL_WIDTH,1280,EGL_HEIGHT,720,EGL_NONE};
  surface=eglCreatePbufferSurface(display,cfg,size);

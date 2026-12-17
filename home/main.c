@@ -7,6 +7,8 @@
 #include <time.h>
 #ifdef __SWITCH__
 #include <switch.h>
+#define MINENX_HOME 1
+#include "boot.h"
 #endif
 typedef uint32_t U;
 typedef struct {int offset,w,h,frames;} Tex;
@@ -29,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.0"
+#define MINENX_VERSION "0.23.1"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -102,7 +104,7 @@ static void appletHookCb(AppletHookType type,void*param){
 }
 static void accountsStart(void){
  if(accountStarted)return;
- if(R_SUCCEEDED(accountInitialize(AccountServiceType_Application))){
+ if(R_SUCCEEDED(accountInitialize(AccountServiceType_System))){
   accountStarted=1;
   if(!accountUidIsValid(&selectedAccount)){AccountUid list[8];s32 count=0;if(R_SUCCEEDED(accountListAllUsers(list,8,&count))&&count)selectedAccount=list[0];}
  }
@@ -122,8 +124,10 @@ static void launchGameId(uint64_t id){
  if(!trace)save();
  homeCommand(1,id);
 }
+extern bool prepareHomebrew(void);
 static void launchNro(const char*path){
  (void)path;
+ if(!prepareHomebrew()){showNotice("Проверьте hbmenu.nro и atmosphere/hbl.nsp");return;}
  homeCommand(25,0);
 }
 static AccountUid pickAccount(void){
@@ -181,7 +185,7 @@ static void systemStart(void){
 }
 static void systemPoll(void){
  u64 ts=0;
- if(R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock,&ts))){
+ if(homeTimeReady&&R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock,&ts))){
   TimeCalendarTime ct;TimeCalendarAdditionalInfo info;
   if(R_SUCCEEDED(timeToCalendarTimeWithMyRule(ts,&ct,&info))){
    snprintf(today,sizeof today,"%02d.%02d.%04d",ct.day,ct.month,ct.year);
@@ -626,7 +630,7 @@ static void draw(void){
  flushUI();
 }
 #ifdef __SWITCH__
-static void stage(const char*s){if(!trace)return;FILE*f=fopen("sdmc:/MineNX-boot.log","a");if(f){fprintf(f,"%s\n",s);fclose(f);}}
+static void stage(const char*s){FILE*f=fopen("sdmc:/MineNX-boot.log","a");if(f){fprintf(f,"%s\n",s);fclose(f);}}
 #include <malloc.h>
 static void memorySample(void){
  if(!trace)return;
@@ -641,12 +645,14 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.0 main");
- if(!initDisplay()||!initGL()){
- stage("GPU init failed");finishDisplay();consoleInit(NULL);printf("MineNX GPU init failed. %s\nPress + to exit.",error);
- while(appletMainLoop()){padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_Plus)break;consoleUpdate(NULL);}consoleExit(NULL);return 1;}
+ stage("0.23.1 main");
+ if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
+ stage("EGL ready");
+ if(!initGL()){
+ stage("GPU init failed");stage(error);finishDisplay();
+ return 1;}
  stage("GPU ready");
- draw();if(!eglSwapBuffers(display,surface)){finishDisplay();return 1;}
+ draw();if(!eglSwapBuffers(display,surface)){bootLog("Swap failed",eglGetError(),false);finishDisplay();return 1;}
  stage("First frame");library();inventoryInit();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
  stage(accountStarted?"Account ready":"Account unavailable");
  stage((psmStarted)?"Status services ready":"Status services partial");
@@ -676,7 +682,7 @@ int main(void){
    down=0;
   }
   if(down&HidNpadButton_Plus){
-   if(suspended)homeCommand(2,0);else homeCommand(25,0);
+   if(suspended)homeCommand(2,0);else launchNro(NULL);
    if(quitRequested)break;
   }
   if(launchEntry){
