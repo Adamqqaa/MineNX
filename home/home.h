@@ -12,11 +12,24 @@ static void readStartup(void){
   appletStorageClose(&s);
  }
 }
-static void homeCommand(u32 command,u64 title){
+static bool homeCommand(u32 command,u64 title){
  static u64 seq;
- struct {u32 magic,command;u64 seq,title;AccountUid uid;} msg={0x53575543,command,++seq,title,selectedAccount};
- if(command==17)memcpy((char*)&msg+16,&selectedAccount,16);
- size_t len=command==1?40:command==17?32:16;
+ // SMI uses opposite field order for LaunchApplication and LaunchHomebrewApp.
+ struct {
+  u32 magic,command;
+  u64 seq;
+  union {
+   struct {u64 title;AccountUid uid;} game;
+   struct {AccountUid uid;u64 host;} hbl;
+  } args;
+ } msg={.magic=0x53575543,.command=command,.seq=++seq};
+ _Static_assert(sizeof msg==40,"SMI header and application payload");
+ size_t len=16;
+ if(command==1){
+  msg.args.game.title=title;msg.args.game.uid=selectedAccount;len=40;
+ }else if(command==17||command==19){
+  msg.args.hbl.uid=selectedAccount;msg.args.hbl.host=title;len=command==19?40:32;
+ }
  AppletStorage s;
  Result rc=appletCreateStorage(&s,len);
  if(R_SUCCEEDED(rc)){
@@ -24,9 +37,10 @@ static void homeCommand(u32 command,u64 title){
   if(R_SUCCEEDED(rc))rc=appletPushInteractiveOutData(&s);
   appletStorageClose(&s);
  }
- if(R_FAILED(rc)){showNotice("Нет связи с CardsNX");return;}
+ if(R_FAILED(rc)){showNotice("Нет связи с CardsNX");return false;}
  if(!trace)save();
  if(command!=20&&command!=3)quitRequested=1;
+ return true;
 }
 static void pollHome(void){
  AppletStorage s;

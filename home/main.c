@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.2"
+#define MINENX_VERSION "0.23.3"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -127,8 +127,17 @@ static void launchGameId(uint64_t id){
 extern bool prepareHomebrew(void);
 static void launchNro(const char*path){
  (void)path;
+ if(suspended){showNotice("Сначала завершите текущую игру");return;}
  if(!prepareHomebrew()){showNotice("Проверьте hbmenu.nro и atmosphere/hbl.nsp");return;}
- homeCommand(25,0);
+ // PersonaNX consumes this marker if no host starts. Never fall back to Album.
+ const char *flag="sdmc:/config/CardsNX/homebrew_application_only";
+ FILE *f=fopen(flag,"wb");
+ if(!f){showNotice("Не удалось включить режим приложения");return;}
+ if(fclose(f)!=0){
+  remove(flag);
+  showNotice("Ошибка записи на microSD");return;
+ }
+ if(!homeCommand(19,0))remove(flag);
 }
 static AccountUid pickAccount(void){
  AccountUid uid={0};
@@ -644,7 +653,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.2 main");
+ stage("0.23.3 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){

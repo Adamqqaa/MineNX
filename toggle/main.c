@@ -169,19 +169,34 @@ static bool restore(void){
  bool ok=originals(files)?apply(files,NULL):fail("Копия повреждена. Файлы не изменены.");
  releaseParts(files);return ok;
 }
+static void startup(const char *stage,unsigned code){
+ FILE *log=fopen(ROOT "switch/MineNX-Toggle.log","w");
+ if(!log)return;
+ fprintf(log,"Toggle %s | %s | 0x%08x\n",TOGGLE_VERSION,stage,code);
+ fclose(log);
+}
 int main(int argc,char **argv){
- if(argc>0)togglePath(argv[0],selfPath);
- if(!initArt())return 1;
- if(R_FAILED(framebufferCreate(&fb,nwindowGetDefault(),W,H,PIXEL_FORMAT_RGBA_8888,2)))return 1;
- if(R_FAILED(framebufferMakeLinear(&fb))){framebufferClose(&fb);return 1;}
+ startup("launch",0);
+ if(argc>0&&argv)togglePath(argv[0],selfPath);
+ startup("font and JPEG",0);
+ if(!initArt()){startup("font failed",1);return 1;}
+ startup("framebuffer",0);
+ Result rc=framebufferCreate(&fb,nwindowGetDefault(),W,H,PIXEL_FORMAT_RGBA_8888,2);
+ if(R_FAILED(rc)){startup("framebuffer failed",rc);return 1;}
+ rc=framebufferMakeLinear(&fb);
+ if(R_FAILED(rc)){startup("linear failed",rc);framebufferClose(&fb);return 1;}
+ startup("input",0);
  padConfigureInput(1,HidNpadStyleSet_NpadStandard);padInitializeDefault(&pad);
  hidInitializeTouchScreen();
+ startup("first frame",0);
+ bool first=true;
  while(!closing){
   error[0]=0;memset(ui.version,0,sizeof ui.version);
   FILE*f=fopen(VERSION_FILE,"rb");
   if(f){fread(ui.version,1,20,f);fclose(f);}
   ui.backup=exists(BACKUP);
   ui.self=false;screen(START);
+  if(first){startup("ready",0);first=false;}
   u64 k=waitKey(HidNpadButton_A|HidNpadButton_Y|HidNpadButton_X|HidNpadButton_Plus);
   if(k&HidNpadButton_Plus)break;
   ui.self=(k==HidNpadButton_X);

@@ -10,6 +10,8 @@
 #include FT_FREETYPE_H
 #include FT_SYNTHESIS_H
 #define STBI_ONLY_JPEG
+// Single-threaded preview decoder. Avoid Clang native TLS accesses on Switch.
+#define STBI_NO_THREAD_LOCALS
 #define STBI_NO_STDIO
 #define STB_IMAGE_IMPLEMENTATION
 #include "../home/stb_image.h"
