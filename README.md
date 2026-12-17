@@ -4,7 +4,7 @@
 
 ![Главный экран MineNX с сундуком, вишнёвой рощей и хотбаром](docs/screenshots/room.jpg)
 
-**0.23.0 Preview · Экспериментальная сборка для CardsNX 2.2.** На физической консоли запуск ещё не проверен. Возможен чёрный экран. Используйте тестовую emuMMC и заранее проверьте доступ к файлам microSD с компьютера.
+**0.23.0 Preview · Экспериментальная сборка для CardsNX 2.2.**
 
 [Скачать MineNX-HOME-0.23.0-preview.zip](https://github.com/Adamqqaa/MineNX/releases/download/v0.23.0-preview/MineNX-HOME-0.23.0-preview.zip) · [Все версии](https://github.com/Adamqqaa/MineNX/releases)
 
