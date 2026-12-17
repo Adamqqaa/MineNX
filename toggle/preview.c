@@ -23,4 +23,8 @@ int main(void){
  changeScene(2);shot(DONE,"done.ppm");
  strcpy(ui.issue,"Не удалось проверить резервную копию. Проверьте папку config/MineNX/toggle и свободное место на microSD.");
  shot(ERROR_PAGE,"error.ppm");
+ ui.self=true;ui.selection=0;changeScene(0);
+ shot(CURRENT,"current.ppm");
+ strcpy(ui.remote,"1.3.0");strcpy(ui.size,"4.0 МиБ");
+ shot(CONFIRM,"self.ppm");shot(DONE,"updated.ppm");
 }

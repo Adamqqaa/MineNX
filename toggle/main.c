@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "install.h"
+#include "self.h"
+static char selfPath[512];
+#define SELF_URL "https://raw.githubusercontent.com/Adamqqaa/MineNX/main/updates/toggle.txt"
 #include <curl/curl.h>
 #define URL "https://raw.githubusercontent.com/Adamqqaa/MineNX/main/updates/home.txt"
 static PadState pad;
@@ -29,13 +31,15 @@ static u64 waitKey(u64 mask){
   bool touch=hidGetTouchScreenStates(&ts,1)&&ts.count;
   bool tap=touch&&!touching;touching=touch;
   bool start=ui.page==START;
-  bool second=!start||(ui.version[0]&&ui.backup);
+  bool second=ui.page!=CURRENT&&(!start||(ui.version[0]&&ui.backup));
   if(tap){
+   if(ui.page==CURRENT&&ts.touches[0].x>=740&&ts.touches[0].y>=506&&ts.touches[0].y<=572)return HidNpadButton_B;
    int x=ts.touches[0].x,y=ts.touches[0].y;
    if(x>=740&&x<1184){
     if(y>=418&&y<=484&&ui.page!=ERROR_PAGE){ui.selection=0;k=HidNpadButton_A;}
     if(y>=506&&y<=572&&second){ui.selection=1;k=HidNpadButton_A;}
    }
+   if(start&&x>=875&&x<1220&&y>=34&&y<97)k=HidNpadButton_X;
    if(start&&x>=60&&x<678&&y>=144&&y<614)k=HidNpadButton_R;
    if(start&&x>=1060&&y>645)k=HidNpadButton_Plus;
   }
@@ -44,7 +48,7 @@ static u64 waitKey(u64 mask){
   }else if(second&&ui.page!=ERROR_PAGE&&(k&(HidNpadButton_AnyUp|HidNpadButton_AnyDown))){
    ui.selection^=1;present();
   }else if(k&HidNpadButton_A){
-   if(ui.page==ERROR_PAGE)return HidNpadButton_B;
+   if(ui.page==ERROR_PAGE||ui.page==CURRENT)return HidNpadButton_B;
    if(start)return ui.selection?HidNpadButton_Y:HidNpadButton_A;
    if(ui.page==DONE)return ui.selection?HidNpadButton_Plus:HidNpadButton_X;
    if(ui.selection)return HidNpadButton_B;
@@ -76,7 +80,7 @@ static bool download(const char *url,Buffer *buf){
  curl_easy_setopt(c,CURLOPT_PROTOCOLS,(long)CURLPROTO_HTTPS);
  curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,(long)CURLPROTO_HTTPS);
  curl_easy_setopt(c,CURLOPT_IPRESOLVE,CURL_IPRESOLVE_V4);
- curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX-Toggle/1.1");
+ curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX-Toggle/" TOGGLE_VERSION);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
  curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,20L);
@@ -116,13 +120,42 @@ static bool install(void){
  }
  free(zip.data);return ok;
 }
+static bool updateToggle(void){
+ unsigned char meta[256]={0};
+ Buffer info={meta,0,255};
+ Release r={0};
+ screen(CHECK);
+ if(!download(SELF_URL,&info))return false;
+ if(!parseRelease((char*)meta,&r)||strlen(r.version)>=16)
+  return fail("Не удалось прочитать версию Toggle.");
+ if(!newer(r.version,TOGGLE_VERSION)){
+  screen(CURRENT);waitKey(HidNpadButton_B);return false;
+ }
+ if(!selfPath[0])return fail("Запустите Toggle из папки switch через hbmenu.");
+ snprintf(ui.remote,sizeof ui.remote,"%s",r.version);
+ snprintf(ui.size,sizeof ui.size,"%.1f МиБ",r.size/1048576.);
+ screen(CONFIRM);
+ if(waitKey(HidNpadButton_A|HidNpadButton_B)!=HidNpadButton_A)return false;
+ char url[192];
+ snprintf(url,sizeof url,"https://github.com/Adamqqaa/MineNX/releases/download/toggle-v%s/MineNX-Toggle.nro",r.version);
+ Buffer nro={malloc(r.size),0,r.size};
+ if(!nro.data)return fail("Мало памяти. Запустите hbmenu с зажатой R.");
+ screen(DOWNLOAD);
+ bool ok=download(url,&nro);
+ if(ok){
+  screen(VERIFY);
+  ok=replaceToggle(selfPath,(Part){nro.data,nro.len},&r,TOGGLE_VERSION);
+ }
+ free(nro.data);
+ return ok;
+}
 static bool online(void){
  if(R_FAILED(nifmInitialize(NifmServiceType_User)))return fail("Сетевая служба недоступна.");
  bool ok=false;
  if(R_FAILED(socketInitializeDefault()))fail("Не удалось открыть сетевое соединение.");
  else{
   if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK)fail("Не удалось запустить HTTPS.");
-  else{ok=install();curl_global_cleanup();}
+  else{ok=ui.self?updateToggle():install();curl_global_cleanup();}
   socketExit();
  }
  nifmExit();return ok;
@@ -136,7 +169,8 @@ static bool restore(void){
  bool ok=originals(files)?apply(files,NULL):fail("Копия повреждена. Файлы не изменены.");
  releaseParts(files);return ok;
 }
-int main(void){
+int main(int argc,char **argv){
+ if(argc>0)togglePath(argv[0],selfPath);
  if(!initArt())return 1;
  if(R_FAILED(framebufferCreate(&fb,nwindowGetDefault(),W,H,PIXEL_FORMAT_RGBA_8888,2)))return 1;
  if(R_FAILED(framebufferMakeLinear(&fb))){framebufferClose(&fb);return 1;}
@@ -147,14 +181,23 @@ int main(void){
   FILE*f=fopen(VERSION_FILE,"rb");
   if(f){fread(ui.version,1,20,f);fclose(f);}
   ui.backup=exists(BACKUP);
-  screen(START);
-  u64 k=waitKey(HidNpadButton_A|HidNpadButton_Y|HidNpadButton_Plus);
+  ui.self=false;screen(START);
+  u64 k=waitKey(HidNpadButton_A|HidNpadButton_Y|HidNpadButton_X|HidNpadButton_Plus);
   if(k&HidNpadButton_Plus)break;
-  bool ok=(k&HidNpadButton_Y)?restore():online();
+  ui.self=(k==HidNpadButton_X);
+  bool ok=ui.self?online():(k&HidNpadButton_Y)?restore():online();
   if(ok){
    ui.restored=!!(k&HidNpadButton_Y);
    screen(DONE);
    if(waitKey(HidNpadButton_X|HidNpadButton_Plus)==HidNpadButton_X){
+    if(ui.self){
+     char args[520];snprintf(args,sizeof args,"\"%s\"",selfPath);
+     if(!envHasNextLoad()||R_FAILED(envSetNextLoad(selfPath,args))){
+      strcpy(ui.issue,"Обновление установлено. Откройте Toggle снова через hbmenu.");
+      screen(ERROR_PAGE);waitKey(HidNpadButton_B);
+     }
+     break;
+    }
     if(R_SUCCEEDED(spsmInitialize())){Result rc=spsmShutdown(true);spsmExit();if(R_SUCCEEDED(rc))break;}
     if(R_FAILED(appletStartRebootSequence())){
      strcpy(ui.issue,"Перезагрузите Switch вручную кнопкой POWER.");

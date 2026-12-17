@@ -1,4 +1,4 @@
-# MineNX Toggle 1.1.0
+# MineNX Toggle 1.2.0
 
 The updater is a libnx framebuffer application with an embedded font and offline previews. It checks the HTTPS manifest at
 `https://raw.githubusercontent.com/Adamqqaa/MineNX/main/updates/home.txt`.
@@ -32,7 +32,27 @@ Publish MineNX-HOME.zip under vX.Y.Z-home from the corresponding source commit.
 Verify the download and digest before pushing the new updates/home.txt to main.
 Do not reuse a tag. The NRO needs replacing only when the updater itself changes.
 
+## Self-update releases
+
+The X button reads `updates/toggle.txt` on main. Its format is the same as the HOME manifest, but it points to the NRO in `toggle-vX.Y.Z/MineNX-Toggle.nro`. Version numbers are compared numerically. The installed NRO is resolved from argv[0] below sdmc:/switch and its application metadata must match the running version.
+
+1. Set a higher version in toggle/version.h, then run the following commands from the project root.
+2. Publish the tested MineNX-Toggle.nro in a release tagged toggle-vX.Y.Z. Verify the public download against the local file.
+3. Only then push updates/toggle.txt to main. Do not change the HOME manifest.
+
+```sh
+bash toggle/build.sh
+python3 toggle/manifest.py
+bash toggle/test-self.sh
+python3 toggle/test-input.py
+```
+
+The host test runs the new updater logic against the old 1.1.0 NRO and the new binary in a temporary directory. Version 1.1.0 itself does not implement self-update.
+
 ## Recovery
+
+For the installer, the backup is next to the NRO with a versioned suffix, for example `MineNX-Toggle.nro.1.2.0.bak`. In case of interrupted replacement, preserve both files before renaming the backup to the original filename. Do not run the .new file. The HOME restore command is separate.
+
 
 The first backup is kept in sdmc:/config/MineNX/toggle. original.sha256 contains four 65-byte records in archive order. An empty record means the file was absent.
 The original copies are npdm.bak, menu.bak, frontend.bak and daemon.bak.

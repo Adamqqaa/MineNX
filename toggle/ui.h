@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
+#include "version.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,11 +17,11 @@
 typedef uint32_t Color;
 enum { W=1280,H=720, WHITE=0xf3f5fc, SOFT=0xa8b1c9, BLUE=0xa2b9ff,
        GREEN=0x75e1ba, AMBER=0xffc77f, RED=0xff8991, LINE=0x363d50 };
-typedef enum {START,CHECK,CONFIRM,DOWNLOAD,VERIFY,SAVE,WRITE,RESTORE,RESTORING,DONE,ERROR_PAGE} Page;
+typedef enum {START,CHECK,CONFIRM,DOWNLOAD,VERIFY,SAVE,WRITE,RESTORE,RESTORING,DONE,CURRENT,ERROR_PAGE} Page;
 static struct {
  Page page;
  int scene,selection,percent;
- bool backup,restored;
+ bool backup,restored,self;
  char version[21],remote[21],size[32],issue[180];
 } ui;
 static FT_Library library;
@@ -177,7 +178,11 @@ static void render(void){
   for(int x=0;x<W;x++)pixels[y][x]=c;
  }
  logo();strong(144,78,36,WHITE,"MineNX Toggle");
- right(1218,73,19,SOFT,"Adamqqaa / MineNX");
+ if(ui.page==START){
+  box(875,37,345,54,16,0x2a344f);
+  key(894,49,"X",BLUE,0x19213a);
+  strong(940,71,19,WHITE,"Обновление Toggle");
+ }else right(1218,73,19,SOFT,"Adamqqaa / MineNX");
  box(60,112,1160,1,0,LINE);
  gallery();panel(704,516);
  bool installed=ui.version[0],canRestore=installed&&ui.backup;
@@ -190,6 +195,19 @@ static void render(void){
   body(371,"Резервная копия");right(1180,371,19,ui.backup?GREEN:SOFT,ui.backup?"Сохранена":"Не создана");
   button(418,installed?"Проверить обновления":"Установить MineNX","A",!ui.selection,false);
   button(506,"Вернуть прежнее меню","Y",ui.selection,!canRestore);
+ }else if(ui.page==CURRENT){
+  header("MINENX TOGGLE","Версия актуальна",GREEN);
+  body(310,"Установлена последняя версия");
+  body(343,"MineNX Toggle " TOGGLE_VERSION ".");
+  button(506,"Назад","B",true,false);
+ }else if(ui.self&&ui.page==CONFIRM){
+  header("ОБНОВЛЕНИЕ TOGGLE","Обновить установщик?",BLUE);
+  snprintf(t,sizeof t,"%s   →   %s    /    %s",TOGGLE_VERSION,ui.remote,ui.size);
+  text(741,300,21,WHITE,t);
+  body(345,"Сохраним копию текущего NRO.");
+  body(378,"Меню HOME останется прежним.");
+  button(418,"Скачать и обновить","A",!ui.selection,false);
+  button(506,"Отмена","B",ui.selection,false);
  }else if(ui.page==CONFIRM){
   bool same=!strcmp(ui.version,ui.remote);
   header("ВЕРСИЯ НА GITHUB",same?"Версия актуальна":installed?"Обновить MineNX?":"Установить MineNX?",BLUE);
@@ -206,6 +224,13 @@ static void render(void){
   body(377,"Подключение к сети не требуется.");
   button(418,"Восстановить","Y",!ui.selection,false);
   button(506,"Отмена","B",ui.selection,false);
+ }else if(ui.page==DONE&&ui.self){
+  header("ГОТОВО","Установщик обновлён",GREEN);
+  snprintf(t,sizeof t,"MineNX Toggle %s",ui.remote);
+  text(741,310,21,WHITE,t);
+  body(350,"Консоль перезагружать не нужно.");
+  button(418,"Открыть новую версию","X",!ui.selection,false);
+  button(506,"Выйти","+",ui.selection,false);
  }else if(ui.page==DONE){
   header("ГОТОВО",ui.restored?"Меню восстановлено":"MineNX установлен",GREEN);
   body(309,"Изменения вступят в силу после");
@@ -224,8 +249,8 @@ static void render(void){
   }
   button(506,"Назад","B",true,false);
  }else{
-  const char *label=ui.page==CHECK?"Проверка версии":ui.page==DOWNLOAD?"Загрузка архива":ui.page==VERIFY?"Проверка SHA-256":ui.page==SAVE?"Резервная копия":ui.page==WRITE?"Установка HOME":"Восстановление";
-  header(ui.page==RESTORING?"ВОЗВРАТ HOME":"УСТАНОВКА",label,BLUE);
+  const char *label=ui.page==CHECK?"Проверка версии":ui.page==DOWNLOAD?(ui.self?"Загрузка NRO":"Загрузка архива"):ui.page==VERIFY?(ui.self?"Проверка и замена NRO":"Проверка SHA-256"):ui.page==SAVE?"Резервная копия":ui.page==WRITE?"Установка HOME":"Восстановление";
+  header(ui.self?"ОБНОВЛЕНИЕ TOGGLE":ui.page==RESTORING?"ВОЗВРАТ HOME":"УСТАНОВКА",label,BLUE);
   if(ui.page==DOWNLOAD){
    snprintf(t,sizeof t,"%d%%",ui.percent);strong(740,354,48,WHITE,t);
    right(1182,354,19,SOFT,ui.size);
@@ -234,7 +259,7 @@ static void render(void){
    box(741,386,442,13,6,0x141a29);
    int filled=442*ui.percent/100;
    if(filled)box(741,386,filled,13,filled<12?0:6,BLUE);
-  }else if(ui.page==VERIFY||ui.page==SAVE||ui.page==WRITE){
+  }else if(!ui.self&&(ui.page==VERIFY||ui.page==SAVE||ui.page==WRITE)){
    int current=ui.page-VERIFY;
    for(int i=0;i<3;i++)box(741+i*150,386,140,10,5,i<current?GREEN:i==current?BLUE:0x141a29);
    snprintf(t,sizeof t,"Этап %d из 3",current+1);
@@ -244,7 +269,7 @@ static void render(void){
   body(543,"и не извлекайте microSD.");
  }
  box(60,647,1160,1,0,LINE);
- text(62,690,18,SOFT,"Toggle  1.1.0");
+ text(62,690,18,SOFT,"Toggle  " TOGGLE_VERSION);
  if(ui.page==START){
   box(733,667,35,27,7,SOFT);box(774,667,35,27,7,SOFT);
   strong(745,687,17,0x151a24,"L");strong(785,687,17,0x151a24,"R");

@@ -8,7 +8,7 @@ stub=r'''
 #include <stdbool.h>
 #include <assert.h>
 typedef uint64_t u64;
-enum {START,CONFIRM,RESTORE,DONE,ERROR_PAGE};
+enum {START,CONFIRM,RESTORE,DONE,CURRENT,ERROR_PAGE};
 enum {HidNpadButton_Plus=1,HidNpadButton_A=2,HidNpadButton_B=4,HidNpadButton_X=8,
  HidNpadButton_Y=16,HidNpadButton_R=32,HidNpadButton_L=64,HidNpadButton_AnyDown=128,
  HidNpadButton_AnyUp=256,HidNpadButton_AnyRight=512,HidNpadButton_AnyLeft=1024};
@@ -33,6 +33,9 @@ static int run(int page,int k,int next,int x,int y){
  return waitKey(31);
 }
 int main(void){
+ assert(run(START,0,0,995,64)==8);
+ assert(run(START,8,0,0,0)==8);
+ assert(run(CURRENT,0,0,810,530)==4);
  assert(run(START,128,2,0,0)==2);
  ui.version[0]='1';ui.backup=true;
  assert(run(START,128,2,0,0)==16);
