@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/home"
-VERSION="${VERSION:-0.22.3}"
+VERSION="${VERSION:-dev}"
 d=${NX_DKP:-$DEVKITPRO}; n=$d/libnx; a=$d/devkitA64/aarch64-none-elf; g=$d/devkitA64/lib/gcc/aarch64-none-elf/15.2.0
 export PATH=/opt/homebrew/opt/llvm@22/bin:/opt/homebrew/opt/lld@22/bin:$PATH
 clang --target=aarch64-none-elf -mcpu=cortex-a57 -fPIE -ffunction-sections -fdata-sections -O2 -fno-unroll-loops -D__SWITCH__ -I$n/include -I$d/portlibs/switch/include -isystem $a/include -I. -c ../standalone/main.c -o main.o

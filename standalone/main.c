@@ -29,7 +29,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.22.3"
+#define MINENX_VERSION "dev"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -665,7 +665,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.22.3 main");
+ stage("dev main");
  if(!initDisplay()||!initGL()){
  stage("GPU init failed");finishDisplay();consoleInit(NULL);printf("MineNX GPU init failed. %s\nPress + to exit.",error);
  while(appletMainLoop()){padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_Plus)break;consoleUpdate(NULL);}consoleExit(NULL);return 1;}

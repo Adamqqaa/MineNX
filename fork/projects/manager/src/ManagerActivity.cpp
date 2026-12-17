@@ -867,7 +867,7 @@ void ManagerActivity::rebootNow() {
 
 void ManagerActivity::showMine() {
     mineRestore=mine::exists(mine::backup);
-    m_dialog->show("MineNX HOME  0.23.0 • Preview",
+    m_dialog->show("MineNX HOME",
         mineRestore?"Вернуть прежнее меню CardsNX после перезагрузки?":
                     "Включить MineNX вместо HOME? Оригинал будет сохранён. Нужен CardsNX 2.2.",
         {{"Отмена",{},true},{mineRestore?"Вернуть":"Включить",[this](){mineStep=2;},true}},0);

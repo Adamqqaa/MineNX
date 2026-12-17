@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
  rom.unlink();rom.mkdir();(rom/'MineNX').mkdir();(rom/'MineNX/main').write_bytes(src[:-1])
  run(ok=False);assert menu.read_bytes()==old and not bak.exists()
 print('Switch and rollback OK')
-with zipfile.ZipFile('MineNX-HOME-0.23.0-preview.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('local-test.zip','w',zipfile.ZIP_DEFLATED) as z:
  z.write('NXToggle-MineNX.nro','NXToggle-MineNX/NXToggle-MineNX.nro')
-with zipfile.ZipFile('MineNX-HOME-0.23.0-preview.zip') as z:
+with zipfile.ZipFile('local-test.zip') as z:
  assert z.read(z.namelist()[0])==n

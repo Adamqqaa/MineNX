@@ -1,56 +1,220 @@
 # MineNX HOME
 
-**[Скачать MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.0/MineNX-Toggle.nro)** · Установщик и обновления · 3,9 МиБ
+[English](#english) · [Русский](#русский)
 
-Для установки нужен один NRO, Atmosphère, работающий Homebrew Menu и интернет на Switch. MineNX Toggle сам скачивает архив с GitHub. Устанавливать CardsNX или распаковывать ZIP вручную не нужно. Это отдельный установщик, штатный NXToggle проверяет другой репозиторий.
+## English
 
-[MineNX HOME 0.23.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.1-home) заменяет системное меню. При первой установке Toggle сохраняет резервную копию на microSD.
+Open the chest to launch a game, put a record on the jukebox or use the map above the bed to change the view outside. MineNX turns the Nintendo Switch HOME menu into a room you can explore.
+
+**[Download MineNX Toggle 1.2.0](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.0/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
+
+## Install
+
+[MineNX HOME 0.23.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.1-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+
+![MineNX Toggle with a room preview, installed version and backup status](docs/screenshots/toggle.png)
+
+1. Copy `MineNX-Toggle.nro` to `sdmc:/switch/`.
+2. Save your game and close it. Open **Homebrew Menu → MineNX Toggle**. With the default Atmosphère configuration, hold **R** while starting an installed game to open full-screen hbmenu.
+3. Press **A** to check the HOME version. Press **A** again to download and install. Keep the console on and the microSD inserted until the operation finishes.
+4. When you see **Готово** (Done), press **X** to restart the console or **+** to exit and restart later.
+
+Toggle uses Russian labels. Use the D-pad, stick or touch to select an action. **A** confirms the highlighted choice, **B** cancels and **L / R** change the preview. The restore and restart screens default to Cancel and Exit respectively.
+
+### Updates and offline restore
+
+| From the Toggle main screen | Action |
+| --- | --- |
+| **A** · HOME | Check for a HOME update. If you see **Версия актуальна** (Up to date), press **B** to go back or **A** to reinstall. |
+| **X** · Toggle | Tap **Обновление Toggle** or press **X**. Compare versions, then press **A** to download. Press **X** to open the new version or **+** to exit. If necessary, reopen Toggle in hbmenu. No console restart is needed. |
+| **Y → Y → X** · Restore | Restore the first backup offline and restart. If HOME was already broken when you installed MineNX, that backup may contain the same problem. |
+
+Updating Toggle leaves HOME unchanged. The previous installer stays beside the NRO with a versioned name such as `MineNX-Toggle.nro.1.2.0.bak`. If the update is interrupted, save both files on your computer before renaming the backup to `MineNX-Toggle.nro`.
+
+<details>
+<summary>Which files does Toggle install?</summary>
+
+Toggle checks the archive size and SHA-256 against [updates/home.txt](updates/home.txt), validates the ZIP and saves the original files in `config/MineNX/toggle/`. The package uses the paths expected by the [PersonaNX v2.0](https://github.com/Adamqqaa/PersonaNX/releases/tag/v2.0) loader. The backup covers these four files only.
+
+- `atmosphere/contents/0100000000001000/exefs.nsp`
+- `switch/CardsNX/bin/menu/main`
+- `switch/CardsNX/bin/menu/main.npdm`
+- `config/CardsNX/frontend.txt`
+
+</details>
+
+## Room controls
+
+![MineNX room with the chest, cherry grove and hotbar](docs/screenshots/room.jpg)
+
+The screenshots use the 1280×720 desktop preview of MineNX. Console readings are examples.
+
+Use **L / R**, the D-pad or the left stick to select an object. Look around with the right stick. Press **A** to interact, **B** to go back or **X** in the room to hide the hotbar and hints.
+
+| Object | What it does |
+| --- | --- |
+| Chest under the window | Browse, search and launch installed games |
+| Shulker box | Open system apps and controller options |
+| Crafting table | Adjust graphics, interface, audio, room and world settings |
+| Painting | Open the Switch screenshot and video album |
+| Book | View your profile, console status, play statistics and MineNX version. Turn pages with **L / R** |
+| Bed | Sleep, restart or power off the console |
+| Jukebox | Play records or music from the microSD |
+| Clock above the fireplace | Zoom in to read the Switch time |
+| Ender chest | Browse homebrew. Select the app again when hbmenu opens |
+
+## Game library
+
+| Carousel above the chest | 27-slot grid |
+| --- | --- |
+| ![Selected game in the carousel with a favorite marker](docs/screenshots/carousel.jpg) | ![Three rows of slots in a large chest](docs/screenshots/grid.jpg) |
+
+These examples use demo covers made from MineNX scenes. Your Switch shows your installed games. The carousel wraps around. Click the **right stick** to switch layouts. Set the default at the crafting table under **Интерфейс → Вид библиотеки** (Interface → Library layout).
+
+| Control | Action |
+| --- | --- |
+| **A** | Launch a game. Press **B** during the launch animation to cancel |
+| **Y** / **X** | Toggle a favorite / show only favorites |
+| **ZL** | Open the game menu to pin a game or choose a custom cover |
+| Click the **left stick** | Show or hide details |
+| **−** in the grid | Search by title. **B** clears the search |
+| **ZR** in the grid | Sort by Switch order, title, recent play or playtime |
+| **L / R** in the grid | Change pages |
+
+**Custom covers.** Place a JPEG up to 512 KiB in `sdmc:/config/MineNX/covers/`. Use the 16-digit uppercase hexadecimal Title ID followed by `.jpg`. Select the game and choose **ZL → Обложка SD** (SD cover). If the file is missing, MineNX shows the expected path. Choose **Снять обложку** (Remove cover) to restore the default.
+
+## Map and weather
+
+![World map showing the cherry grove, snowy taiga and desert](docs/screenshots/map.jpg)
+
+Aim at the map above the bed and press **A**, or select the bed in the hotbar and press **Y**. Move the marker with **L / R**. Press **A** to travel or **B** to stay.
+
+| Cherry grove at sunset | Taiga |
+| --- | --- |
+| ![Sunset over cherry trees](docs/screenshots/sunset.jpg) | ![Snow-covered spruce trees](docs/screenshots/taiga.jpg) |
+| **Desert** | **Thunderstorm at night** |
+| ![Sand dunes and cacti](docs/screenshots/desert.jpg) | ![Rain outside the window at night](docs/screenshots/storm.jpg) |
+
+Choose **Графика → Время суток → Часы Switch** (Graphics → Time of day → Switch clock) at the crafting table to follow local time. The sun moves from sunrise to sunset. At night, look for shooting stars and one of eight moon phases calculated from the date. You can also lock the scene to day or night and switch with **−** in the room.
+
+Choose clear skies, rain, changing weather or a thunderstorm. Thunder follows each flash of lightning after a short delay. You can mute ambient sounds, including the fire and the cat’s purr, and adjust rain volume separately.
+
+## Customize the room
+
+| Cat and wall map | World settings |
+| --- | --- |
+| ![A ginger cat with a name tag on the bed](docs/screenshots/cat.jpg) | ![Location, plants, armor stand, skin and cat name settings](docs/screenshots/world.jpg) |
+
+- **Cat.** Pick one of 11 coats under Room. Enter up to 16 characters under World → Cat name. Look at the cat with the hotbar visible to see its name. Leave the field blank to hide it.
+- **Furniture.** Choose from 16 colors each for the bed and shulker box. Wall options include cherry, oak, birch, spruce, dark oak and mangrove.
+- **Paintings and flowers.** Select the painting in the hotbar and press **Y** to cycle through three paintings. With the regular chest selected, **Y** cycles through the original arrangement and eight plant options.
+- **Armor stand.** Hide it, keep Steve or use your own skin. Under World → Skin by username, enter a Java Edition username or NameMC profile link. MineNX extracts the name, downloads the skin from Mojang and saves it on the card. This requires internet access.
+- **Local skin.** Before launch, save a 64×64 or 64×32 PNG up to 128 KiB as `sdmc:/config/MineNX/skin.png`. Choose Armor stand → Custom skin.
+
+## Music and clock
+
+| Jukebox | Clock above the fireplace |
+| --- | --- |
+| ![Selecting the Beginning 2 record](docs/screenshots/music.jpg) | ![Clock with a digital Switch time display](docs/screenshots/clock.jpg) |
+
+The jukebox includes *Beginning 2*, *Cat*, *Chirp* and *Stal*. Put MP3, OGG or WAV files in `sdmc:/switch/MineNX/music/`. Each immediate subfolder becomes a playlist.
+
+**L / R** change tracks, **A** pauses or resumes, **X** switches playlists and **Y** cycles through loop, repeat one and shuffle.
+
+## Interface and Switch status
+
+| Quick menu | Interface settings |
+| --- | --- |
+| ![Brightness, volume and shortcuts](docs/screenshots/quick.jpg) | ![Hotbar, FPS, sensitivity, layout, animation speed and opacity](docs/screenshots/interface.jpg) |
+
+Press **ZL** in the room to adjust brightness and volume, control music, open Controllers, Album or the crafting table, enter sleep mode or lock the screen. The lock screen shows the date, time and battery level. Press any button to dismiss it.
+
+The experience bar shows battery charge. The room reflects connected Joy-Con. Notifications appear when a controller or charger connects and when the battery is low.
+
+At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
+
+| Tab | Settings |
+| --- | --- |
+| Graphics | Time of day, cherry petals, texture smoothing and weather. **ZR** in the room toggles smoothing |
+| Interface | Hotbar and hints, FPS counter, camera sensitivity (25–200%), library layout, animation speed (50–200%) and opacity (30–100%) |
+| Audio | Interface sounds, background music, master volume and rain volume |
+| Room | Bed, shulker box, cat coat, wall wood, painting and record |
+| World | Location, flowers, armor stand, ambient sounds, skin download and cat name |
+
+## System apps and HOME limitations
+
+![System app carousel above the shulker box](docs/screenshots/shulker.jpg)
+
+HOME supports the eShop, Album, Controllers, sleep and user selection. News, System Settings and Nintendo Switch Online are visible but cannot be launched yet.
+
+Press **+** to resume a suspended game. If no game is suspended, it opens hbmenu using `hbmenu.nro` and `atmosphere/hbl.nsp`. To close a suspended game, hold **ZL** and press **+** twice within four seconds. **Unsaved progress will be lost.**
+
+## Restore HOME
+
+If Toggle opens, press **Y → Y → X**. If the screen stays black, turn off the console completely before removing the card. If it is frozen, hold POWER for about 20 seconds. Save `MineNX-boot.log` from the card root to your computer if present.
+
+To disable the HOME override, move `atmosphere/contents/0100000000001000` from the card to your computer. Keep the folder. This also disables other HOME modifications in it. Leave other folders untouched. Safely eject the card and boot the same Atmosphère configuration.
+
+## Build from source
+
+See the [developer guide](toggle/README.md#english) for SDK requirements, build commands, tests, release packaging and backup recovery. The two update channels use separate manifests, [HOME](updates/home.txt) and [Toggle](updates/toggle.txt).
+
+## License and credits
+
+MineNX source code is licensed under the [GNU GPL v3.0](LICENSE). The manager and nxui are based on [CardsNX 2.2 at e7d4c9c](https://github.com/ad3333m/CardsNX/tree/e7d4c9c), which builds on SwitchU. The December 17, 2026 changes introduced the HOME interface, CardsNX protocol support, a menu selector, backups, module verification and an SDL2 build. See the [upstream notices](THIRD_PARTY_NOTICES.md) and [DejaVu license](DejaVu-LICENSE). Third-party libraries retain their own notices.
+
+Minecraft textures, sounds and other game assets belong to their respective owners. The GPL on the code grants no rights to those assets. See the [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines).
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. This fan project is independent of Nintendo.
+
+---
+
+## Русский
+
+Откройте сундук, чтобы запустить игру, поставьте пластинку на проигрыватель или смените вид из окна с помощью карты над кроватью. В MineNX системное меню Nintendo Switch превращается в комнату, которую можно исследовать.
+
+**[Скачать MineNX Toggle 1.2.0](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.0/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
 ## Установка
 
+[MineNX HOME 0.23.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.1-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
-
-**Если у вас Toggle 1.0 или 1.1**, один раз замените прежний NRO файлом по ссылке выше. Сохраните прежний путь, чтобы не создавать вторую копию. Переустанавливать HOME не нужно.
-
-### Обновление самого Toggle
-
-1. Запустите Toggle через hbmenu из папки `switch`. Нажмите **X** на главном экране или коснитесь **Обновление Toggle**.
-2. Если доступно обновление, сравните номера версий и нажмите **A**. Дождитесь окончания записи на microSD.
-3. Нажмите **X** для запуска новой версии или **+** для выхода. Если автоматический перезапуск недоступен, откройте Toggle снова из hbmenu. Перезагружать консоль не нужно.
-
-Старая версия сохраняется рядом с NRO, например `MineNX-Toggle.nro.1.2.0.bak`. В случае прерванной записи сохраните файлы на компьютере и верните копии исходное имя `MineNX-Toggle.nro`. Обновление Toggle не меняет HOME.
-
-### Установка и обновление HOME
-
-На главном экране **L / R** меняют картинку предпросмотра. Выбрать действие можно крестовиной, стиком или касанием. **A** подтверждает выделенный пункт, **B** отменяет действие. На экранах восстановления и перезагрузки по умолчанию выбрано безопасное действие.
 
 1. Скопируйте [MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.0/MineNX-Toggle.nro) в `sdmc:/switch/`.
 2. Сохраните игру и закройте её. Откройте **Homebrew Menu → MineNX Toggle**. Для полноэкранного hbmenu при стандартной настройке Atmosphère удерживайте **R** во время запуска установленной игры.
 3. Нажмите **A**, чтобы проверить версию. Ещё раз **A** скачает пакет и установит HOME. Не выключайте консоль и не извлекайте карту.
 4. После сообщения **Готово** нажмите **X** для перезагрузки или **+**, чтобы перезагрузить консоль позже вручную.
 
-**Для обновления HOME** снова откройте MineNX Toggle и нажмите **A**. Если появилось **Версия актуальна**, нажмите **B** для выхода к меню или **A** для переустановки.
+В Toggle кнопки **L / R** меняют предпросмотр. Выбирайте действия крестовиной, стиком или касанием. **A** подтверждает выбор, **B** отменяет. При восстановлении по умолчанию выбрана отмена, при перезагрузке — выход.
 
-**Для отката без сети** откройте MineNX Toggle, дважды нажмите **Y**, затем **X**. Установщик возвращает файлы первой резервной копии, поэтому установка поверх уже сломанного HOME не исправит эту копию.
+### Обновления и откат без сети
+
+| На главном экране Toggle | Действие |
+| --- | --- |
+| **A** · HOME | Проверить обновления HOME. Если появилась надпись **Версия актуальна**, нажмите **B**, чтобы вернуться, или **A**, чтобы переустановить меню. |
+| **X** · Toggle | Нажмите **X** или коснитесь **Обновление Toggle**. Сравните версии и нажмите **A** для загрузки. Затем **X** откроет новую версию, а **+** закроет приложение. При необходимости откройте Toggle снова через hbmenu. Перезагружать консоль не нужно. |
+| **Y → Y → X** · Откат | Вернуть файлы первой резервной копии без интернета и перезагрузиться. Если при первой установке HOME уже не работало, копия может содержать ту же ошибку. |
+
+Обновление Toggle не меняет HOME. Предыдущая версия остаётся рядом с NRO под именем вроде `MineNX-Toggle.nro.1.2.0.bak`. Если замена прервалась, сохраните оба файла на компьютере и верните копии имя `MineNX-Toggle.nro`.
 
 <details>
-<summary>Что устанавливается и где взять обычное приложение</summary>
+<summary>Какие файлы устанавливает Toggle?</summary>
 
-Toggle сверяет размер и SHA-256 с версией из [updates/home.txt](updates/home.txt), проверяет ZIP и сохраняет исходные файлы в `config/MineNX/toggle/`. В пакет входят системный модуль `atmosphere/contents/0100000000001000/exefs.nsp`, меню `switch/CardsNX/bin/menu/main`, его `main.npdm` и `config/CardsNX/frontend.txt`. Пути совместимы с загрузчиком [PersonaNX v2.0](https://github.com/Adamqqaa/PersonaNX/releases/tag/v2.0). Резервная копия касается этих четырёх файлов.
+Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home.txt), проверяет ZIP и сохраняет оригиналы в `config/MineNX/toggle/`. Загрузчик [PersonaNX v2.0](https://github.com/Adamqqaa/PersonaNX/releases/tag/v2.0) использует следующие пути. В резервную копию входят только эти четыре файла.
 
-[MineNX.nro 0.22.3](https://github.com/Adamqqaa/MineNX/releases/download/v0.22.3-standalone/MineNX.nro) — отдельное приложение, которое не меняет HOME.
+- `atmosphere/contents/0100000000001000/exefs.nsp`
+- `switch/CardsNX/bin/menu/main`
+- `switch/CardsNX/bin/menu/main.npdm`
+- `config/CardsNX/frontend.txt`
 
 </details>
 
-Откройте сундук под окном, чтобы выбрать игру. Повернитесь к проигрывателю, чтобы поставить пластинку, или разверните карту над кроватью и смените вишнёвую рощу на снежную тайгу. В MineNX предметы в комнате служат кнопками лаунчера на Nintendo Switch.
+## Как устроена комната
 
 ![Главный экран MineNX с сундуком, вишнёвой рощей и хотбаром](docs/screenshots/room.jpg)
 
-[Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
-
-> Скриншоты получены на компьютере в режиме предпросмотра MineNX 0.23.0 при разрешении 1280×720. Показания консоли в предпросмотре условные.
-
-## Как устроена комната
+> Скриншоты получены на компьютере в режиме предпросмотра MineNX при разрешении 1280×720. Показания консоли в предпросмотре условные.
 
 Переключайте предметы кнопками **L / R**, крестовиной или левым стиком. Правый стик поворачивает камеру. Нажмите **A**, чтобы взаимодействовать с предметом, и **B**, чтобы вернуться. Для чистого вида из окна нажмите **X** в комнате — хотбар и подсказки скроются.
 
@@ -78,7 +242,7 @@ Toggle сверяет размер и SHA-256 с версией из [updates/ho
 
 | Кнопка | В библиотеке |
 | --- | --- |
-| **A** | Запустить выбранную игру. Во время анимации запуска его можно отменить кнопкой **B** |
+| **A** | Запустить выбранную игру. Чтобы отменить запуск, нажмите **B** во время анимации |
 | **Y** / **X** | Добавить игру в избранное или убрать из него / показать только избранное |
 | **ZL** | Открыть меню игры, закрепить её в начале списка или выбрать свою обложку |
 | Нажатие **левого стика** | Показать или скрыть подробности |
@@ -134,7 +298,7 @@ Toggle сверяет размер и SHA-256 с версией из [updates/ho
 
 **ZL в комнате** открывает быстрое меню. Здесь можно изменить яркость и громкость, переключить музыку, перейти к контроллерам, альбому или верстаку, включить сон или экран блокировки. На экране блокировки видны дата, время и заряд. Для выхода нажмите любую кнопку.
 
-Полоска опыта показывает заряд батареи. В комнате отображаются подключённые Joy-Con. Всплывающие сообщения сообщают о подключении контроллера или питания и предупреждают о низком заряде.
+Полоска опыта показывает заряд батареи. В комнате отображаются подключённые Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 
@@ -152,28 +316,17 @@ Toggle сверяет размер и SHA-256 с версией из [updates/ho
 
 В HOME доступны команды eShop, альбома, контроллеров, сна и выбора пользователя. Новости, настройки системы и Nintendo Switch Online пока не открываются.
 
-**+** возвращает в приостановленную игру, а без неё открывает hbmenu. Для этого нужны штатные `hbmenu.nro` и `atmosphere/hbl.nsp`. Чтобы закрыть приостановленную игру, дважды нажмите **ZL + плюс** в течение четырёх секунд. Несохранённые данные игры будут потеряны.
+**+** возвращает в приостановленную игру, а без неё открывает hbmenu. Для этого нужны штатные `hbmenu.nro` и `atmosphere/hbl.nsp`. Чтобы закрыть приостановленную игру, удерживайте **ZL** и дважды нажмите **+** в течение четырёх секунд. Несохранённые данные игры будут потеряны.
 
 ## Восстановление HOME
 
-Если Toggle доступен, используйте **Y → Y → X**. При чёрном экране сохраните на компьютере `MineNX-boot.log` из корня карты, если он появился. Полностью выключите Switch перед извлечением карты. При зависании удерживайте POWER около 20 секунд.
+Если Toggle открывается, нажмите **Y → Y → X**. При чёрном экране полностью выключите Switch перед извлечением карты. При зависании удерживайте POWER около 20 секунд. Сохраните на компьютере `MineNX-boot.log` из корня карты, если он появился.
 
-- Если есть сохранённый исходный `main` или `main.before-MineNX`, скопируйте его под именем `main` в `switch/CardsNX/bin/menu/` для возврата CardsNX.
-- Чтобы отключить прежнюю подмену HOME, перенесите папку `atmosphere/contents/0100000000001000` с карты на компьютер и сохраните её. Это отключит и другие модификации HOME в этой папке. Не трогайте остальные папки. Безопасно извлеките карту и загрузите ту же конфигурацию Atmosphère. Если папки нет, не переносите другие каталоги наугад.
+Чтобы отключить прежнюю подмену HOME, перенесите папку `atmosphere/contents/0100000000001000` с карты на компьютер и сохраните её. Это отключит и другие модификации HOME в этой папке. Не трогайте остальные папки. Безопасно извлеките карту и загрузите ту же конфигурацию Atmosphère. Если папки нет, не переносите другие каталоги наугад.
 
 ## Сборка из исходников
 
-[Сборка HOME и Toggle, выпуск обновлений и состав резервной копии](toggle/README.md). Ниже приведена сборка самостоятельного приложения.
-
-Для сборки нужны devkitPro с devkitA64 GCC 15.2.0, libnx, nacptool, elf2nro, LLVM и LLD 22, Python 3 и Switch portlibs из build.sh. Скрипт проверен на macOS с Homebrew.
-
-```sh
-export DEVKITPRO=/opt/devkitpro
-export PATH="$DEVKITPRO/tools/bin:$PATH"
-bash build.sh
-```
-
-Результат — `MineNX.nro`. В сборке используются `standalone/main.c`, иконка и общие заголовки и ресурсы из `home/`. Файлы старого установщика в неё не входят.
+В [руководстве разработчика](toggle/README.md#русский) описаны требования к SDK, сборка, тесты, упаковка релизов и восстановление из резервной копии. Для обновлений используются два отдельных файла — [HOME](updates/home.txt) и [Toggle](updates/toggle.txt).
 
 ## Лицензия и авторство
 

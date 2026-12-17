@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parent
 payload = (root / 'home/main').read_bytes()
-archive = root / 'MineNX-HOME-direct.zip'
+archive = root / 'local-overlay.zip'
 target = 'CardsNX/bin/menu/main'
 
 
