@@ -6,7 +6,7 @@
 
 Open the chest to launch a game, put a record on the jukebox or use the map above the bed to change the view outside. MineNX turns the Nintendo Switch HOME menu into a room you can explore.
 
-**[Download MineNX Toggle 1.2.1](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.1/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
+**[Download MineNX Toggle 1.2.2](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
 ## Install
 
@@ -175,7 +175,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 Откройте сундук, чтобы запустить игру, поставьте пластинку на проигрыватель или смените вид из окна с помощью карты над кроватью. В MineNX системное меню Nintendo Switch превращается в комнату, которую можно исследовать.
 
-**[Скачать MineNX Toggle 1.2.1](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.1/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
+**[Скачать MineNX Toggle 1.2.2](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
 ## Установка
 
@@ -183,7 +183,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
-1. Скопируйте [MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.1/MineNX-Toggle.nro) в `sdmc:/switch/`.
+1. Скопируйте [MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro) в `sdmc:/switch/`.
 2. Сохраните игру и закройте её. Откройте **Homebrew Menu → MineNX Toggle**. Для полноэкранного hbmenu при стандартной настройке Atmosphère удерживайте **R** во время запуска установленной игры.
 3. Нажмите **A**, чтобы проверить версию. Ещё раз **A** скачает пакет и установит HOME. Не выключайте консоль и не извлекайте карту.
 4. После сообщения **Готово** нажмите **X** для перезагрузки или **+**, чтобы перезагрузить консоль позже вручную.

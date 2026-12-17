@@ -1,4 +1,4 @@
-# MineNX Toggle 1.2.1
+# MineNX Toggle 1.2.2
 
 [English](#english) · [Русский](#русский)
 
@@ -13,6 +13,8 @@ Toggle draws the interface with the libnx framebuffer. It embeds the font and ro
 | **A** · HOME | [updates/home.txt](../updates/home.txt) | `vX.Y.Z-home` | `MineNX-HOME.zip` |
 | **X** · Toggle | [updates/toggle.txt](../updates/toggle.txt) | `toggle-vX.Y.Z` | `MineNX-Toggle.nro` |
 
+Toggle compares each index with the 50 most recent releases and chooses the highest valid stable version for that channel. If one source is unavailable, it checks the other.
+
 Each manifest on `main` contains three space-separated fields — a numeric `X.Y.Z` version, file size in bytes and lowercase SHA-256. Toggle fetches it over HTTPS from `raw.githubusercontent.com/Adamqqaa/MineNX/main/` and downloads the matching asset from GitHub Releases. The hash checks file integrity. Authenticity depends on the GitHub account and HTTPS.
 
 For self-updates, Toggle compares versions numerically and resolves the running NRO from `argv[0]` under `sdmc:/switch/`. It checks the application name, author and version before replacing the file.
@@ -21,7 +23,7 @@ For self-updates, Toggle compares versions numerically and resolves the running 
 
 Run the commands from the repository root. Adjust the SDK path for your machine.
 
-- **Switch build** — devkitPro with devkitA64 GCC 15.2.0, libnx, elf2nso, nacptool, elf2nro, LLVM and LLD 22. Install the portlibs in [home/build.sh](../home/build.sh) and [toggle/build.sh](build.sh), including libcurl, zlib, FreeType, HarfBuzz, libpng and bzip2.
+- **Switch build** — devkitPro with devkitA64 GCC 15.2.0, libnx, elf2nso, nacptool, elf2nro, LLVM and LLD 22. Install the portlibs in [home/build.sh](../home/build.sh) and [toggle/build.sh](build.sh), including libcurl, json-c, zlib, FreeType, HarfBuzz, libpng and bzip2.
 - **Host tools** — Bash, Python 3, curl, a C compiler, OpenSSL and LZ4. The scripts were tested on macOS with Homebrew.
 
 ```sh
@@ -75,6 +77,8 @@ Toggle выводит интерфейс через кадровый буфер 
 | **A** · HOME | [updates/home.txt](../updates/home.txt) | `vX.Y.Z-home` | `MineNX-HOME.zip` |
 | **X** · Toggle | [updates/toggle.txt](../updates/toggle.txt) | `toggle-vX.Y.Z` | `MineNX-Toggle.nro` |
 
+Toggle сверяет каждый индекс с 50 последними релизами и выбирает самую новую подходящую стабильную версию для каждого канала. Если один источник недоступен, используется второй.
+
 Каждый манифест в ветке `main` содержит три поля через пробел — версию `X.Y.Z`, размер файла в байтах и SHA-256 в нижнем регистре. Toggle получает манифест по HTTPS с `raw.githubusercontent.com/Adamqqaa/MineNX/main/`, затем скачивает файл из соответствующего релиза GitHub. Хеш проверяет целостность файла. Подлинность зависит от защиты аккаунта GitHub и соединения HTTPS.
 
 При самообновлении Toggle сравнивает части версии как числа и получает путь запущенного NRO из `argv[0]` внутри `sdmc:/switch/`. Перед заменой он сверяет название приложения, автора и версию.
@@ -83,7 +87,7 @@ Toggle выводит интерфейс через кадровый буфер 
 
 Запускайте команды из корня репозитория. Укажите путь к SDK на своём компьютере.
 
-- **Сборка для Switch** — devkitPro с devkitA64 GCC 15.2.0, libnx, elf2nso, nacptool, elf2nro, LLVM и LLD 22. Установите библиотеки portlibs из [home/build.sh](../home/build.sh) и [toggle/build.sh](build.sh), включая libcurl, zlib, FreeType, HarfBuzz, libpng и bzip2.
+- **Сборка для Switch** — devkitPro с devkitA64 GCC 15.2.0, libnx, elf2nso, nacptool, elf2nro, LLVM и LLD 22. Установите библиотеки portlibs из [home/build.sh](../home/build.sh) и [toggle/build.sh](build.sh), включая libcurl, json-c, zlib, FreeType, HarfBuzz, libpng и bzip2.
 - **Инструменты на компьютере** — Bash, Python 3, curl, компилятор C, OpenSSL и LZ4. Скрипты проверены на macOS с Homebrew.
 
 ```sh
