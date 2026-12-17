@@ -195,12 +195,13 @@ static void render(void){
   right(1180,310,19,installed?GREEN:WHITE,installed?ui.version:"Нет данных");
   box(741,331,442,1,0,LINE);
   body(371,"Резервная копия");right(1180,371,19,ui.backup?GREEN:SOFT,ui.backup?"Сохранена":"Не создана");
-  button(418,installed?"Проверить обновления":"Установить MineNX","A",!ui.selection,false);
+  button(418,installed?"Проверить HOME":"Установить HOME","A",!ui.selection,false);
   button(506,"Вернуть прежнее меню","Y",ui.selection,!canRestore);
  }else if(ui.page==CURRENT){
   header("MINENX TOGGLE","Версия актуальна",GREEN);
   body(310,"Установлена последняя версия");
   body(343,"MineNX Toggle " TOGGLE_VERSION ".");
+  body(378,"Для проверки HOME нажмите B, затем A.");
   button(506,"Назад","B",true,false);
  }else if(ui.self&&ui.page==CONFIRM){
   header("ОБНОВЛЕНИЕ TOGGLE","Обновить установщик?",BLUE);
@@ -212,7 +213,7 @@ static void render(void){
   button(506,"Отмена","B",ui.selection,false);
  }else if(ui.page==CONFIRM){
   bool same=!strcmp(ui.version,ui.remote);
-  header("ВЕРСИЯ НА GITHUB",same?"Версия актуальна":installed?"Обновить MineNX?":"Установить MineNX?",BLUE);
+  header("ВЕРСИЯ НА GITHUB",same?"Версия актуальна":installed?"Обновить MineNX?":"Установить HOME?",BLUE);
   snprintf(t,sizeof t,"MineNX HOME  %s   /   %s",ui.remote,ui.size);
   text(741,300,20,WHITE,t);
   text(741,345,18,AMBER,"Тестовая сборка для emuMMC.");

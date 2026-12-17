@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "self.h"
+#include "releases.h"
 static char selfPath[512];
 #define SELF_URL "https://raw.githubusercontent.com/Adamqqaa/MineNX/main/updates/toggle.txt"
 #include <curl/curl.h>
@@ -66,7 +66,7 @@ static size_t receive(char *p,size_t size,size_t count,void *user){
  if(n>b->cap-b->len)return 0;
  unsigned prev=b->len*100/b->cap;
  memcpy(b->data+b->len,p,n);b->len+=n;
- if(b->cap>1024&&prev!=b->len*100/b->cap){
+ if(ui.page==DOWNLOAD&&prev!=b->len*100/b->cap){
   ui.percent=(int)(b->len*100/b->cap);
   present();
  }
@@ -83,8 +83,8 @@ static bool download(const char *url,Buffer *buf){
  curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX-Toggle/" TOGGLE_VERSION);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
- curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,20L);
- curl_easy_setopt(c,CURLOPT_TIMEOUT,240L);
+ curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,ui.page==CHECK?6L:20L);
+ curl_easy_setopt(c,CURLOPT_TIMEOUT,ui.page==CHECK?12L:240L);
  curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);
  curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,receive);
  curl_easy_setopt(c,CURLOPT_WRITEDATA,buf);
@@ -95,11 +95,36 @@ static bool download(const char *url,Buffer *buf){
  }
  return true;
 }
-static bool install(void){
- unsigned char meta[256]={0};Buffer info={meta,0,255};Release rel={0};
+static bool lookup(bool self,Release *out){
  screen(CHECK);
- if(!download(URL,&info))return false;
- if(!parseRelease((char*)meta,&rel))return fail("Ошибка чтения версии на GitHub.");
+ char url[224];
+ unsigned long long nonce=armGetSystemTick();
+ unsigned char meta[256]={0};
+ Buffer info={meta,0,sizeof meta-1};
+ snprintf(url,sizeof url,"%s?check=%llu",self?SELF_URL:URL,nonce);
+ Release index={0},best={0};
+ if(download(url,&info)&&parseRelease((char*)meta,&index))best=index;
+ Buffer list={calloc(1,1024*1024+1),0,1024*1024};
+ if(list.data){
+  snprintf(url,sizeof url,"https://api.github.com/repos/Adamqqaa/MineNX/releases?per_page=50&check=%llu",nonce);
+  if(download(url,&list))scanReleases((char*)list.data,self,&best);
+  free(list.data);
+ }
+ if(!best.version[0]){
+  if(error[0])return false;
+  return fail("Не удалось проверить релизы GitHub. Повторите позже.");
+ }
+ error[0]=0;
+ if(!self&&(newer("0.23.3",best.version)||(ui.version[0]&&newer(ui.version,best.version))))
+  return fail("GitHub вернул устаревшую версию HOME. Повторите позже.");
+ if(self&&(strlen(best.version)>=16||newer(TOGGLE_VERSION,best.version)))
+  return fail("Проверьте версию Toggle на GitHub.");
+ *out=best;
+ return true;
+}
+static bool install(void){
+ Release rel={0};
+ if(!lookup(false,&rel))return false;
  snprintf(ui.remote,sizeof ui.remote,"%s",rel.version);
  snprintf(ui.size,sizeof ui.size,"%.1f МиБ",rel.size/1048576.);
  screen(CONFIRM);
@@ -121,13 +146,8 @@ static bool install(void){
  free(zip.data);return ok;
 }
 static bool updateToggle(void){
- unsigned char meta[256]={0};
- Buffer info={meta,0,255};
  Release r={0};
- screen(CHECK);
- if(!download(SELF_URL,&info))return false;
- if(!parseRelease((char*)meta,&r)||strlen(r.version)>=16)
-  return fail("Не удалось прочитать версию Toggle.");
+ if(!lookup(true,&r))return false;
  if(!newer(r.version,TOGGLE_VERSION)){
   screen(CURRENT);waitKey(HidNpadButton_B);return false;
  }
