@@ -1,4 +1,4 @@
-# MineNX Toggle 1.2.2
+# MineNX Toggle 1.2.3
 
 [English](#english) · [Русский](#русский)
 

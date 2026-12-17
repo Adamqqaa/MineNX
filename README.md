@@ -6,7 +6,7 @@
 
 Open the chest to launch a game, put a record on the jukebox or use the map above the bed to change the view outside. MineNX turns the Nintendo Switch HOME menu into a room you can explore.
 
-**[Download MineNX Toggle 1.2.2](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
+**[Download MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
 ## Install
 
@@ -17,16 +17,16 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 1. Copy `MineNX-Toggle.nro` to `sdmc:/switch/`.
 2. Save your game and close it. Open **Homebrew Menu → MineNX Toggle**. With the default Atmosphère configuration, hold **R** while starting an installed game to open full-screen hbmenu.
 3. Press **A** to check the HOME version. Press **A** again to download and install. Keep the console on and the microSD inserted until the operation finishes.
-4. When you see **Готово** (Done), press **X** to restart the console or **+** to exit and restart later.
+4. When you see **DONE**, press **X** to restart the console or **+** to exit and restart later.
 
-Toggle uses Russian labels. Use the D-pad, stick or touch to select an action. **A** confirms the highlighted choice, **B** cancels and **L / R** change the preview. The restore and restart screens default to Cancel and Exit respectively.
+Toggle uses English labels. Use the D-pad, stick or touch to select an action. **A** confirms the highlighted choice, **B** cancels and **L / R** change the preview. The restore and restart screens default to Cancel and Restart later respectively.
 
 ### Updates and offline restore
 
 | From the Toggle main screen | Action |
 | --- | --- |
-| **A** · HOME | Check for a HOME update. If you see **Версия актуальна** (Up to date), press **B** to go back or **A** to reinstall. |
-| **X** · Toggle | Tap **Обновление Toggle** or press **X**. Compare versions, then press **A** to download. Press **X** to open the new version or **+** to exit. If necessary, reopen Toggle in hbmenu. No console restart is needed. |
+| **A** · HOME | Check for a HOME update. If you see **Up to date**, press **B** to go back or **A** to reinstall. |
+| **X** · Toggle | Tap **Update Toggle** or press **X**. Compare versions, then press **A** to download. Press **X** to open the new version or **+** to exit. If necessary, reopen Toggle in hbmenu. No console restart is needed. |
 | **Y → Y → X** · Restore | Restore the first backup offline and restart. If HOME was already broken when you installed MineNX, that backup may contain the same problem. |
 
 If Toggle crashes at startup, replace the NRO manually. The last startup stage is recorded in `sdmc:/switch/MineNX-Toggle.log`.
@@ -175,7 +175,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 Откройте сундук, чтобы запустить игру, поставьте пластинку на проигрыватель или смените вид из окна с помощью карты над кроватью. В MineNX системное меню Nintendo Switch превращается в комнату, которую можно исследовать.
 
-**[Скачать MineNX Toggle 1.2.2](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
+**[Скачать MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
 ## Установка
 
@@ -183,19 +183,19 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
-1. Скопируйте [MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.2/MineNX-Toggle.nro) в `sdmc:/switch/`.
+1. Скопируйте [MineNX-Toggle.nro](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro) в `sdmc:/switch/`.
 2. Сохраните игру и закройте её. Откройте **Homebrew Menu → MineNX Toggle**. Для полноэкранного hbmenu при стандартной настройке Atmosphère удерживайте **R** во время запуска установленной игры.
 3. Нажмите **A**, чтобы проверить версию. Ещё раз **A** скачает пакет и установит HOME. Не выключайте консоль и не извлекайте карту.
-4. После сообщения **Готово** нажмите **X** для перезагрузки или **+**, чтобы перезагрузить консоль позже вручную.
+4. После сообщения **DONE** нажмите **X** для перезагрузки или **+**, чтобы перезагрузить консоль позже вручную.
 
-В Toggle кнопки **L / R** меняют предпросмотр. Выбирайте действия крестовиной, стиком или касанием. **A** подтверждает выбор, **B** отменяет. При восстановлении по умолчанию выбрана отмена, при перезагрузке — выход.
+Интерфейс Toggle на английском языке. Кнопки **L / R** меняют предпросмотр. Выбирайте действия крестовиной, стиком или касанием. **A** подтверждает выбор, **B** отменяет. При восстановлении по умолчанию выбрана отмена, при перезагрузке — «Restart later».
 
 ### Обновления и откат без сети
 
 | На главном экране Toggle | Действие |
 | --- | --- |
-| **A** · HOME | Проверить обновления HOME. Если появилась надпись **Версия актуальна**, нажмите **B**, чтобы вернуться, или **A**, чтобы переустановить меню. |
-| **X** · Toggle | Нажмите **X** или коснитесь **Обновление Toggle**. Сравните версии и нажмите **A** для загрузки. Затем **X** откроет новую версию, а **+** закроет приложение. При необходимости откройте Toggle снова через hbmenu. Перезагружать консоль не нужно. |
+| **A** · HOME | Проверить обновления HOME. Если появилась надпись **Up to date**, нажмите **B**, чтобы вернуться, или **A**, чтобы переустановить меню. |
+| **X** · Toggle | Нажмите **X** или коснитесь **Update Toggle**. Сравните версии и нажмите **A** для загрузки. Затем **X** откроет новую версию, а **+** закроет приложение. При необходимости откройте Toggle снова через hbmenu. Перезагружать консоль не нужно. |
 | **Y → Y → X** · Откат | Вернуть файлы первой резервной копии без интернета и перезагрузиться. Если при первой установке HOME уже не работало, копия может содержать ту же ошибку. |
 
 Если Toggle вылетает при запуске, замените NRO вручную. Последний этап запуска записывается в `sdmc:/switch/MineNX-Toggle.log`.
