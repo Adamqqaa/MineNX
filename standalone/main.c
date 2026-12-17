@@ -1,0 +1,867 @@
+#include <stdlib.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include <math.h>
+#include <string.h>
+#include <stdio.h>
+#include <time.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
+typedef uint32_t U;
+typedef struct {int offset,w,h,frames;} Tex;
+typedef struct {float x,y,z;} Vec;
+typedef struct {float x,y,z,u,v;} P;
+typedef struct {int id,tag,both; Vec n;float brightness,glow;P pts[4];} Face;
+#include "data.h"
+#include "cloudmesh.h"
+_Static_assert(sizeof(Face)==112,"bad geometry");
+#ifdef __SWITCH__
+asm(".pushsection .rodata.assets,\"a\"\n.balign 16\nworld:\n.incbin \"scene.bin\"\nraw:\n.incbin \"pixels.bin\"\nsoundData:\n.incbin \"sounds.bin\"\n.balign 16\ncloudMeshData:\n.incbin \"cloudmesh.bin\"\n.popsection\n");
+extern const Face world[];
+extern const U raw[];
+extern const unsigned char soundData[];
+extern const unsigned char cloudMeshData[];
+#else
+static Face world[COUNT];
+static U raw[1000000];
+#endif
+#define W 640
+#define H 360
+#define PI 3.14159265f
+#define MINENX_VERSION "0.22.3"
+static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
+
+static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
+static bool opened,autoAim=true;
+static float msg;
+static char notice[192];
+static float noticeTime;
+static int quitRequested;
+#ifdef __SWITCH__
+static bool trace;
+#endif
+static void showNotice(const char*s){snprintf(notice,sizeof notice,"%s",s);noticeTime=5.0f;}
+static void clearNotice(void){noticeTime=0;}
+static Vec cam;
+static float cy,sy,cp,sp;
+static float clamp(float x,float a,float b){return x<a?a:x>b?b:x;}
+static int mod(int a,int n){return (a%n+n)%n;}
+static float wrap(float x){return x-2*PI*floorf((x+PI)/(2*PI));}
+static U rgb(int a,int b,int c){return 0xff000000u|(a>255?255:a)|((b>255?255:b)<<8)|((c>255?255:c)<<16);}
+static U rgba(int a,int r,int g,int b){return ((U)(a>255?255:a<0?0:a)<<24)|(r>255?255:r)|((g>255?255:g)<<8)|((b>255?255:b)<<16);}
+static float yAngle(int i){if(i==5)return atan2f(-.52f,-2.85f);if(i==7)return atan2f(2.92f,.65f);return atan2f(-target[i].x,.65f-target[i].z);}
+static float pAngle(int i){if(i==7)return .135f;if(i==5)return -.065f;Vec p=target[i];return i?atan2f(p.y-1.62f,hypotf(p.x,.65f-p.z)):-.202f;}
+static const int roomOrder[9]={0,2,3,1,4,5,8,6,7};
+static int roomSlot(int object){
+ for(int i=0;i<9;i++)if(roomOrder[i]==object)return i;
+ return 0;
+}
+static void aim(int i){sel=mod(i,9);autoAim=true;goalY=yAngle(sel);goalP=pAngle(sel);}
+#include "gpu.h"
+
+static float rain,clockDark;
+static int shower,stormChance,skinAction;
+static void climate(int hour,int minute,uint64_t epoch){
+ float h=hour+minute/60.f;
+ localHour=h+(epoch%60)/3600.f;moonIndex=mod((int)floor(((double)epoch-947182440.)*8/(86400.*29.53058885)+.5),8);stormChance=(epoch/600)%3==1;
+ clockDark=clamp(fmaxf((7.5f-h)/2,(h-18.5f)/2),0,1);
+ clockDark=clockDark*clockDark*(3-2*clockDark);
+ // Stable across restarts. A shower lasts 90 to 179 seconds per ten minutes.
+ U seed=(U)(epoch/600)*1664525u+1013904223u;
+ int phase=epoch%600,start=60+(seed>>8)%300;
+ shower=phase>=start&&phase<start+90+(int)(seed%90);
+}
+static int filtered,preview;
+#include "pack.h"
+static int defaultGrid,sensitivity=100,bedColor,boxColor=8,catStyle,wood,track;
+static int locked,wakeRequest;static char today[64]="";
+#include "audio.h"
+#include "library.h"
+#include "wardrobe.h"
+#include "sounds21.h"
+static P view(P p){
+ float x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,d=-sy*x-cy*z;
+ return (P){cy*x-sy*z,cp*y-sp*d,sp*y+cp*d,p.u,p.v};
+}
+static P proj(P v){float d=1/v.z;return (P){320+318*v.x*d,180-318*v.y*d,d,v.u*d,v.v*d};}
+
+static void hintLine(const char*s,int y){label(noticeTime>0?notice:s,y,0,noticeTime>0?rgb(255,190,90):~0u);}
+#ifdef __SWITCH__
+static int accountStarted;
+static AccountUid selectedAccount;
+static int appMode(void){return appletGetAppletType()==AppletType_Application;}
+static AppletHookCookie appletCookie;
+static void appletHookCb(AppletHookType type,void*param){
+ (void)param;
+ if(type==AppletHookType_OnFocusState){
+  if(appletGetFocusState()==AppletFocusState_InFocus&&!locked)audioResume();else audioPause();
+ }
+ else if(type==AppletHookType_OnResume)wakeRequest=1;
+}
+static void accountsStart(void){
+ if(accountStarted)return;
+ if(R_SUCCEEDED(accountInitialize(AccountServiceType_Application))){
+  accountStarted=1;
+  if(R_FAILED(accountGetPreselectedUser(&selectedAccount)))memset(&selectedAccount,0,sizeof selectedAccount);
+ }
+}
+static void accountsStop(void){if(accountStarted){accountExit();accountStarted=0;}}
+static void launchError(const char*prefix,Result rc){
+ char text[160];snprintf(text,sizeof text,"%s (0x%08X)",prefix,rc);showNotice(text);
+}
+static void launchGameId(uint64_t id){
+ if(!appMode()){showNotice("Запуск игр доступен только в полноэкранном hbmenu");return;}
+ NsApplicationView view;
+ if(nsOK&&R_SUCCEEDED(nsGetApplicationView(&view,&id,1))&&view.application_id==id&&(view.flags&64)&&!(view.flags&128)&&!(view.flags&256)){
+  showNotice("Вставьте картридж с игрой");return;
+ }
+ if(!id){showNotice("У этой игры нет идентификатора");return;}
+ if(!trace)save();
+ Result rc=appletRequestLaunchApplication(id,NULL);
+ if(R_FAILED(rc)){launchError("Игра не запустилась",rc);return;}
+ quitRequested=1;
+}
+static void launchNro(const char*path){
+ if(!envHasNextLoad()){showNotice("Запуск NRO недоступен в этом режиме");return;}
+ if(!trace)save();
+ char args[512];snprintf(args,sizeof args,"\"%s\"",path);
+ Result rc=envSetNextLoad(path,args);
+ if(R_FAILED(rc)){launchError("NRO не запустился",rc);return;}
+ quitRequested=1;
+}
+static AccountUid pickAccount(void){
+ AccountUid uid={0};
+ if(accountStarted&&R_SUCCEEDED(accountGetPreselectedUser(&uid))&&accountUidIsValid(&uid))return uid;
+ PselUserSelectionSettings settings={0};
+ if(R_SUCCEEDED(pselShowUserSelector(&uid,&settings))&&accountUidIsValid(&uid))return uid;
+ memset(&uid,0,sizeof uid);return uid;
+}
+static Result openShop(AccountUid uid){
+ WebCommonConfig cfg;
+ Result rc=webPageCreate(&cfg,"https://bugyo.hac.lp1.eshop.nintendo.net/ashigaru/");
+ if(R_FAILED(rc))return rc;
+ if(accountUidIsValid(&uid))webConfigSetUid(&cfg,uid);
+ ((WebArgHeader*)cfg.arg.data)->shimKind=WebShimKind_Shop;
+ cfg.appletid=AppletId_LibraryAppletShop;
+ rc=webConfigShow(&cfg,NULL);
+ if(R_SUCCEEDED(rc))return rc;
+ if(R_SUCCEEDED(webPageCreate(&cfg,"https://www.nintendo.com/store/"))){
+  if(accountUidIsValid(&uid))webConfigSetUid(&cfg,uid);
+  return webConfigShow(&cfg,NULL);
+ }
+ return rc;
+}
+static void launchSystemApp(int idx){
+ Result rc=0;int paused=0;
+ switch(idx){
+  case 0: showNotice("Новости открываются только из HOME-меню"); return;
+  case 1: accountsStart();
+   audioPause();paused=1;
+   if(accountStarted&&R_SUCCEEDED(accountGetPreselectedUser(&selectedAccount)))rc=openShop(selectedAccount);
+   else {AccountUid noUid={0};rc=openShop(noUid);} break;
+  case 2: audioPause();paused=1;rc=albumLaShowAllAlbumFilesForHomeMenu(); break;
+  case 3: {HidLaControllerSupportArg arg;hidLaCreateControllerSupportArg(&arg);
+   arg.hdr.player_count_max=8;arg.hdr.enable_single_mode=false;
+   audioPause();paused=1;rc=hidLaShowControllerSupportForSystem(NULL,&arg,true);} break;
+  case 4: showNotice("Системные настройки открываются только из HOME-меню"); return;
+  case 5: if(!appMode()){showNotice("Спящий режим доступен в полноэкранном hbmenu");return;}
+   if(!trace)save();audioPause();paused=1;rc=appletRequestToSleep();
+   if(R_SUCCEEDED(rc))paused=0;
+   break;
+  case 6: {PselUserSelectionSettings settings={0};AccountUid uid={0};
+   audioPause();paused=1;rc=pselShowUserSelector(&uid,&settings);} break;
+  case 7: {accountsStart();audioPause();paused=1;AccountUid uid=pickAccount();
+   if(accountUidIsValid(&uid))rc=friendsLaShowMyProfile(uid);else rc=MAKERESULT(Module_Libnx,LibnxError_BadInput);} break;
+  default: return;
+ }
+ if(paused)audioResume();
+ if(R_FAILED(rc))launchError("Раздел не открылся",rc);
+}
+static void launchPower(int idx){
+ if(!appMode()){showNotice("Питание доступно только в полноэкранном hbmenu");return;}
+ if(!trace)save();
+ audioPause();
+ Result rc=idx==0?appletRequestToSleep():idx==1?appletRequestToReboot():appletRequestToShutdown();
+ if(R_FAILED(rc)){audioResume();launchError("Команда питания не выполнена",rc);}
+}
+#else
+static int appMode(void){return 0;}
+static void accountsStart(void){}
+static void accountsStop(void){}
+static void launchGameId(uint64_t id){(void)id;showNotice("Запуск игр доступен только на Switch");}
+static void launchNro(const char*path){(void)path;showNotice("Запуск NRO доступен только на Switch");}
+static void launchSystemApp(int idx){(void)idx;showNotice("Системные приложения доступны только на Switch");}
+static void launchPower(int idx){(void)idx;showNotice("Питание доступно только на Switch");}
+#endif
+
+typedef struct {int batteryOk,battery,charging;char clock[8];} SystemStatus;
+static void applyCard(CardState c);
+static SystemStatus sysStatus={0,0,0,"--:--"};
+#ifdef __SWITCH__
+static int psmStarted;
+static void systemStart(void){
+ if(R_SUCCEEDED(psmInitialize()))psmStarted=1;
+
+}
+static void systemPoll(void){
+ u64 ts=0;
+ if(R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock,&ts))){
+  TimeCalendarTime ct;TimeCalendarAdditionalInfo info;
+  if(R_SUCCEEDED(timeToCalendarTimeWithMyRule(ts,&ct,&info))){
+   snprintf(today,sizeof today,"%02d.%02d.%04d",ct.day,ct.month,ct.year);
+   climate(ct.hour,ct.minute,ts);
+   snprintf(sysStatus.clock,sizeof sysStatus.clock,"%02d:%02d",ct.hour,ct.minute); }
+ }
+}
+static void readServices(SystemStatus *out){
+ SystemStatus next={0};
+ if(psmStarted){
+  u32 pct=0;PsmChargerType charger=PsmChargerType_Unconnected;
+  if(R_SUCCEEDED(psmGetBatteryChargePercentage(&pct))){next.batteryOk=1;next.battery=(int)(pct>100?100:pct);}
+  if(R_SUCCEEDED(psmGetChargerType(&charger)))next.charging=charger!=PsmChargerType_Unconnected;
+ }
+ *out=next;
+}
+static pthread_t statusThread;
+static pthread_mutex_t statusLock=PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t statusWake=PTHREAD_COND_INITIALIZER;
+static int statusRun,statusQuit,statusJob,statusReady;
+static SystemStatus sample;static CardState pendingCard;
+static void *pollServices(void *unused){
+ pthread_mutex_lock(&statusLock);
+ while(!statusQuit){
+  while(!statusQuit&&!statusJob)pthread_cond_wait(&statusWake,&statusLock);
+  if(statusQuit)break;
+  statusJob=0;pthread_mutex_unlock(&statusLock);
+  SystemStatus next;readServices(&next);CardState c=readCard();
+  pthread_mutex_lock(&statusLock);sample=next;pendingCard=c;statusReady=1;
+ }
+ pthread_mutex_unlock(&statusLock);return NULL;
+}
+static void updateServices(int request){
+ if(!statusRun)return;
+ if(pthread_mutex_trylock(&statusLock))return;
+ CardState c={0};if(statusReady){
+  c=pendingCard;
+  memcpy(&sysStatus,&sample,offsetof(SystemStatus,clock));statusReady=0;
+ }
+ if(request){statusJob=1;pthread_cond_signal(&statusWake);}
+ pthread_mutex_unlock(&statusLock);applyCard(c);
+}
+static void beginServices(void){
+ if(!psmStarted&&!accountStarted)return;
+ statusRun=!pthread_create(&statusThread,NULL,pollServices,NULL);
+ if(statusRun)updateServices(1);
+ else {readServices(&sample);memcpy(&sysStatus,&sample,offsetof(SystemStatus,clock));}
+}
+static void endServices(void){
+ if(!statusRun)return;
+ pthread_mutex_lock(&statusLock);statusQuit=1;pthread_cond_signal(&statusWake);pthread_mutex_unlock(&statusLock);
+ pthread_join(statusThread,NULL);
+}
+static int lightService;
+static void systemStop(void){if(lightService==1)lblExit();if(psmStarted){psmExit();psmStarted=0;}}
+#else
+static void systemPoll(void);
+static void systemStart(void){
+ sysStatus.batteryOk=1;sysStatus.battery=86;sysStatus.charging=0;
+ systemPoll();
+}
+static void systemPoll(void){
+ time_t now=time(NULL);struct tm *tm=localtime(&now);
+ if(tm)strftime(today,sizeof today,"%d.%m.%Y",tm);
+ if(tm)climate(tm->tm_hour,tm->tm_min,now);
+ if(tm)snprintf(sysStatus.clock,sizeof sysStatus.clock,"%02d:%02d",tm->tm_hour,tm->tm_min);
+}
+static void systemStop(void){}
+#endif
+
+static const char *systemNames[]={"Новости","Nintendo eShop","Альбом","Контроллеры","Системные настройки","Спящий режим","Пользователи","Nintendo Switch Online"};
+static const char *descriptions[]={"Новости Nintendo (из HOME-меню)","Магазин Nintendo","Снимки и видеозаписи","Подключение и порядок контроллеров","Параметры консоли (из HOME-меню)","Переход консоли в режим сна","Профили игроков","Сетевые функции Nintendo"};
+static const char *targetNames[]={"Библиотека игр","Системные приложения","Настройки","Альбом","Информация","Питание","Музыка","Часы","Homebrew"};
+static const char *targetDescriptions[]={"Установленные игры и избранное","eShop, альбом, контроллеры и другие разделы","Оформление, управление и звук MineNX","Скриншоты и видеозаписи Nintendo Switch","MineNX и состояние консоли","Сон, перезагрузка и выключение","Фоновая музыка","Время Switch","Приложения из папки /switch"};
+#include "controls.h"
+#include "features.h"
+static void settingsMove(int step){settingsRow=mod(settingsRow+step,rowCount());setting=rowOption();clearNotice();audioSfx(SFX_CLICK);}
+static void powerMove(int step){indexGame=mod(indexGame+step,3);detail=0;clearNotice();audioSfx(SFX_CLICK);}
+#include "extras.h"
+#include "inventory.h"
+static void gamesList(void){
+ detail=0;rebuild(0);
+}
+static float ease(float v){
+ v=clamp(v,0,1);return v*v*(3-2*v);
+}
+static void spark(P pos,float radius,float strength,int ender){
+ P pt=view(pos);if(pt.z<.3f||strength<.04f)return;
+ P q=proj(pt);int x=q.x*2,y=q.y*2;
+ if(x<0||x>=1280||y<0||y>=720)return;
+ float z=1.001877f-.120113f*q.z;
+ int r=(int)clamp(radius*q.z,1,6);
+ for(int i=2;i>=0;i--){
+  int d=r*(1+2*i),alpha=(int)(strength*(i==2?22:i?65:255));
+  U c=ender?rgba(alpha,207,i?54:128,255):rgba(alpha,255,242,i?50:136);
+  quad(-1,x-d,y-d,2*d,2*d,z,c);
+ }
+}
+#include "nature.h"
+#include "cat.h"
+static void motes(float a){
+ if(dark>.02f&&cy>0)for(int j=0;j<28;j++){
+  float t=seconds*(.68f+.08f*(j%5))+j*23.f;
+  float pulse=ease((sinf(t*1.7f)+.3f)*.8f);
+  spark((P){(j%7-3)*.84f+.42f*cosf(t),1.85f+.85f*sinf(t*.75f),-6-j%4+.32f*sinf(t),0,0},17,dark*pulse*(1-rain),0);
+ }
+ if(cy<.25f)for(int j=0;j<16;j++){
+  float t=fmodf(seconds*(.47f+.06f*(j%4))+j*.619f,1);
+  float angle=j*2.4f+seconds*.32f,r=.48f+t*.24f;
+  float lift=focus==8?a:0;
+  spark((P){-.5f+r*cosf(angle),.36f+t*(.92f+lift),3.5f+r*sinf(angle),0,0},
+        9,(.64f+.36f*lift)*4*t*(1-t),1);
+ }
+}
+static float helpTime=4;
+static int uiStart;
+#include "travel.h"
+#include "nav.h"
+static void hud(float a){
+ if(menusReady&&!region)gardenBee();
+ if(cy>0){
+  if(joyL)spark((P){-1.5,1.59,-3.35},12,.68,0);
+  if(joyR)spark((P){1.5,1.59,-3.35},12,.68,0);
+ }
+ motes(a);
+ if(region==1&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
+ if(rain>.015f&&cy>0&&region!=1)for(int j=0;j<320;j++){
+  float z=-5.3f-(j*73%137)*.043f;
+  float y=5-fmodf(seconds*(8+j%4)+j*.731f,5);
+  P pt=view((P){(j*97%317-158)*.032f+.048f*y,y,z,0,0});
+  if(pt.z<.3f)continue;
+  P q=proj(pt);int x=q.x*2,y0=q.y*2;
+  if(x<0||x>=1280||y0<0||y0>=720)continue;
+  quad(-1,x,y0,2,clamp(130*q.z,6,36),1.001877f-.120113f*q.z,
+       rgba((int)(rain*(90+j%55)*(1-.42f*dark)),148,191,255));
+ }
+ if(flakes&&!region)for(int j=0;j<52-40*rain;j++){
+ P pt=view((P){6*sinf(31*j+.13f*seconds),5-fmodf(seconds*.38f+.723f*j,5),-7+1.6f*cosf(73*j),0,0});
+ if(pt.z<.1f)continue;P q=proj(pt);int x=q.x,y=q.y;
+ if(x>=0&&x<W&&y>=0&&y<H)quad(PETAL+j%12,x*2,y*2,12,12,1.001877f-.120113f*q.z,~0u);
+ }
+
+ uiStart=used;
+ if(!menusReady||locked||quick||contextEntry)return;
+ if(travelling){travelMenu();return;}
+ petLabel();
+ if(lookingAtMap()&&shown)label("A  Карта мира",418,1,~0u);
+ if(preview){label("Отпустите Y для возврата",654,1,~0u);return;}
+ if(region!=1)droplets();
+ if(opened||a>0){
+  if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
+  if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
+  if((focus<2||focus==8)&&count){
+   if(a<=.04f)return;
+   Vec origin=target[focus];
+   P source=view((P){origin.x,origin.y+.24f,origin.z,0,0});
+   P anchor=source.z>.1f?proj(source):(P){320,260,0,0,0};
+   int base=(int)floorf(slide)-3;
+   for(int k=0;k<(count<7?count:7);k++){
+    int j=count<=7?k:mod(base+k,count);
+    float x=j-slide;x-=count*floorf(x/count+.5f);if(count==1)x=0;
+    float weight=clamp(1-fabsf(x),0,1),fade=clamp((fminf(2.85f,count*.5f)-fabsf(x))*2,0,1);
+    if(fade<=0)continue;
+    float flight=ease((zoom-.16f-.065f*fabsf(x))/.65f);
+    int s=(112+weight*48)*flight*fade;if(s<5)continue;
+    float arc=4*flight*(1-flight);
+    int l=2*anchor.x+(640+174*x-2*anchor.x)*flight-s/2;
+    int t=2*anchor.y+(318-2*anchor.y)*flight-arc*(68-10*fabsf(x))-s/2;
+    U dim=weight>.55?~0u:rgba(255,175,175,185);
+    int pad=s/12;
+    rectangle(l-pad,t-pad,s+2*pad,s+2*pad,rgba(152,19,15,20));
+    if(weight>.55f)sprite(BAR+1,l-pad,t-pad,s+2*pad,s+2*pad);
+    if(focus==1){
+     int icon=(int[]){NEWS_ITEM,SHOP_ITEM,PAINTING_ITEM,SWORD_ITEM,TABLE_ITEM,BED_ITEM,PLAYER_ITEM,PEARL_ITEM}[j];
+     int is=(int)(s*.72f);quad(icon,l+(s-is)/2,t+(s-is)/2,is,is,-1,dim);
+    }else{
+     Entry*e=&entries[list[j]];int slot=slotOf(e);
+     quad(slot<0?hotItem(focus):(int)NIMG+256+slot,l,t,s,s,-1,dim);
+     if(focus==0)cardBadge(e,l,t,s);
+     if(e->liked&&s>34)sprite(STAR,l+s-25,t+3,22,22);
+    }
+   }
+   if(zoom<.81f)return;
+  }
+  if(!opened)return;
+  if(focus==1){
+   int j=mod(indexGame,8);char cnt[32];
+   label("Системные приложения",79,0,~0u);snprintf(cnt,sizeof cnt,"%d / 8",j+1);label(cnt,118,0,rgb(190,190,190));
+   if(detail){label(systemNames[j],452,1,rgb(255,255,85));label(descriptions[j],518,0,rgb(205,205,205));}
+   else label(systemNames[j],452,1,~0u);
+   keyHints("L / R  Листать     A  Открыть     < Сведения     B  Назад",674);
+  }else if(focus==0||focus==8){
+   label(focus==8?"Homebrew":filtered?"Избранное":"Библиотека игр",79,0,~0u);
+   if(!count&&!(focus==8?doneHB:doneGames))label("Загрузка...",340,0,rgb(190,190,190));
+   else if(!count)label(focus==8?(fail&1?"Нет доступа к /switch":"NRO не найдены"):filtered?"В избранном пока пусто":(!nsOK||fail&2?"Нет доступа к библиотеке NS":"Игр не найдено"),340,0,rgb(190,190,190));
+   else{int j=mod(indexGame,count);Entry*e=&entries[list[j]];char title[640];
+    snprintf(title,sizeof title,"%d / %d",j+1,count);label(title,118,0,rgb(190,190,190));
+    label(e->name,452,1,~0u);
+    if(detail){if(*e->author)label(e->author,514,0,rgb(205,205,205));
+     if(e->id)snprintf(title,sizeof title,"ID   %016llX",(unsigned long long)e->id);else snprintf(title,sizeof title,"%s",e->path);label(title,554,0,rgb(170,170,170));}
+   }
+   keyHints(focus==0?"A Запуск   ZL Меню   > Сетка   Y Избранное   X Фильтр   B Назад":"A  Запустить     < Сведения     B  Назад",674);
+  }else if(focus==2){
+   drawSettings();
+  }else if(focus==3){
+   label(targetNames[focus],70,0,~0u);label(targetDescriptions[focus],118,0,rgb(195,195,195));
+   label("Нажми A, чтобы открыть системный альбом",250,0,rgb(255,255,85));
+   hintLine("A  Открыть альбом скриншотов     B  Назад",674);
+  }else if(focus==4){
+   showBook();
+  }else if(focus==5){
+   const char *opts[]={"Спящий режим","Перезагрузка","Выключение"};int current=mod(indexGame,3);
+   label(targetNames[focus],149,0,~0u);
+   for(int i=0;i<3;i++){int y=235+i*78;
+    panel(i==current?200:0,200,20,3,3,350,y,580,60);
+    label(opts[i],y+15,0,i==current?rgb(255,255,170):~0u);
+   }
+   hintLine("Вверх / вниз  Выбор     A  Подтвердить     B  Назад",674);
+  }else if(focus==6){
+   player();
+  }else if(focus==7){
+   if(helpTime>0)hintLine("B  Назад",665);
+  }
+ }else if(shown&&a<.05f){
+ if(!autoAim){rectangle(631,359,18,2,~0u);rectangle(639,351,2,18,~0u);}
+ if(sel>=0&&sel!=5&&helpTime>0){
+  int w=textWidth(targetNames[sel]);
+  rectangle(630-w/2,469,w+20,34,rgba(132,12,10,14));
+  label(targetNames[sel],472,0,~0u);
+ }
+ char level[16];int pct=sysStatus.batteryOk?sysStatus.battery:0;
+ if(sysStatus.batteryOk)snprintf(level,sizeof level,"%d%%",pct);else snprintf(level,sizeof level,"--");
+ int lw=textWidth(level);
+ U lc=sysStatus.charging?rgb(255,218,90):pct<=15?rgb(255,85,85):rgb(130,255,90);
+ textAt(level,640-lw/2,516,lc);
+ // Native 182x22 hotbar, 3.5x scale (637x77).
+ const int bx=322,by=576;
+ sprite(BAR+2,bx,551,637,18);
+ if(sysStatus.batteryOk)quadPart(BAR+3,bx,551,637,18,pct/100.f);
+ if(sysStatus.charging&&pct>0){
+  int len=637*pct/100,head=(int)(seconds*240)%(len+64);
+  int from=clamp(head-64,0,len),to=clamp(head,0,len);
+  if(to>from)rectangle(bx+from,551,to-from,14,rgba(155,255,248,145));
+ }
+ sprite(BAR,bx,by,637,77);
+ for(int i=0;i<9;i++)sprite(hotItem(roomOrder[i]),bx+10+70*i,by+10,56,56);
+ if(sel>=0)sprite(BAR+1,bx-4+70*roomSlot(sel),by-4,84,84);
+ if(helpTime>0){
+  const char*hint=sel==7?"A  Приблизить    L / R  Блоки    X  Вид    +  Выход":"A  Открыть    ZL  Меню    L / R  Блоки    X  Вид    +  Выход";
+  if(sel==5)hint="A  Питание    Y  Карта мира    L / R  Блоки";else if(sel==3)hint="A  Альбом    Y  Сменить картину    L / R  Блоки";else if(sel==0)hint="A  Игры    Y  Цветы    ZL  Меню    L / R  Блоки    X  Вид";
+  int w=textWidth(hint);rectangle(630-w/2,675,w+20,36,rgba(142,12,10,14));label(hint,679,0,~0u);
+ }
+ }
+}
+static void navigate(int step){
+ helpTime=3;
+ if(opened&&focus==5)return;
+ if(opened){
+  if((focus<2||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
+  if(focus==4){bookPage=mod(bookPage+step,4);pageTurn=1;audioSfx(SFX_PAGE);return;}
+  if(focus==6)songChange(step,0);
+  if(focus==2){settingsPage=mod(settingsPage+step,5);if(settingsRow>=rowCount())settingsRow=0;setting=rowOption();}
+  detail=0;
+  msg=0;
+ }else aim(sel<0?0:roomOrder[mod(roomSlot(sel)+step,9)]);
+ clearNotice();
+ audioSfx(SFX_CLICK);
+}
+static void action(void){
+ helpTime=3;
+ if(!opened){
+  if(sel<0||zoom>.02f)return;
+  focus=sel;aim(sel);opened=true;count=0;slide=indexGame=0;msg=0;
+  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  if(focus==6)scanMusic();
+  if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
+  if(focus==2){settingsPage=0;settingsRow=0;setting=0;}
+  clearNotice();
+  if(focus==0||focus==1||focus==8)audioSfx(SFX_CHEST_OPEN);
+  else if(focus==2)audioSfx(SFX_CLICK);
+  else audioSfx(SFX_CLICK);
+ }else if(focus==0&&count){
+  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);launchEntry=e;launchAge=0;launchHB=0;
+ }else if(focus==8&&count){
+  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);launchEntry=e;launchAge=0;launchHB=1;
+ }else if(focus==1)launchSystemApp(mod(indexGame,8));
+ else if(focus==2){
+  audioSfx(SFX_CLICK);
+  if(setting==26){renameCat();return;}if(setting==23){pickSkin();return;}changeSetting(1);
+  if(setting==6&&soundOn)audioSfx(SFX_CLICK);
+ }
+ else if(focus==4)navigate(1);
+ else if(focus==3)launchSystemApp(2);
+ else if(focus==5)launchPower(mod(indexGame,3));
+ else if(focus==6){audioSfx(SFX_CLICK);musicOn^=1;audioApply();dirty=1;}
+}
+static void tick(float dt,float rx,float ry){
+ if(!opened&&(rx||ry)){autoAim=false;goalY=wrap(goalY-(sensitivity*.022f)*rx*dt);goalP=clamp(goalP+ry*sensitivity*.0165f*dt,-1.45f,1.45f);}
+ static float gaze;
+ gaze=(sel==5&&fabsf(wrap(yaw-yAngle(5)))<.09f&&!opened)?gaze+dt:0;
+ attention=clamp(attention+((gaze>.13f&&gaze<6)?1.18f:-.65f)*dt,0,1);
+ if(helpTime>0)helpTime-=dt;
+ if(!opened&&(rx||ry))helpTime=2;
+ if(launchEntry)launchAge+=dt;
+ if(unlockFade>0)unlockFade=fmaxf(0,unlockFade-dt*3);
+ atmosphere(dt);playerTick(dt);
+ if(toastAge>0)toastAge-=dt;
+ float motion=dt*animationPct*.01f;
+ if(travelling)pinX+=(destination-pinX)*(1-expf(-motion*18));
+ if(pageTurn>0)pageTurn=fmaxf(0,pageTurn-motion*4);
+ seconds+=dt;msg-=dt;if(noticeTime>0)noticeTime-=dt;float f=1-expf(-(autoAim?motion*14:dt*28));
+ yaw=wrap(yaw+wrap(goalY-yaw)*f);pitch+=(goalP-pitch)*f;
+ if(!autoAim&&!opened){
+  sel=-1;float best=1;
+  for(int j=0;j<9;j++){float x=wrap(yaw-yAngle(j))/(j==0?.24f:.107f),y=(pitch-pAngle(j))/.14f;float d=x*x+y*y;if(d<best){best=d;sel=j;}}}
+ zoom=clamp(zoom+(opened?1.7f:-2)*motion,0,1);dark+=((night==2?clockDark:night)-dark)*(1-expf(-dt*1.6f));
+ rain+=((weather==2?shower:weather!=0)-rain)*(1-expf(-dt*(weather==2?.4f:1.6f)));slide+=(indexGame-slide)*f;
+}
+// The opaque wall surrounds a 4x3 opening. Bound exterior fragments in screen space.
+static int windowClip(void){
+ float x0=1280,x1=0,y0=720,y1=0;
+ // Reject a window completely behind the near plane, including oblique views.
+ if(view((P){0,2.5f,-4,0,0}).z+2.02f*fabsf(sy*cp)+1.52f*fabsf(sp)<.06f)return 0;
+ for(int i=0;i<4;i++){
+  P pt=view((P){i&1?2.02f:-2.02f,i&2?4.02f:.98f,-4,0,0});
+  if(pt.z<.1f){glScissor(0,0,1280,720);return 1;}
+  P q=proj(pt);x0=fminf(x0,2*q.x);x1=fmaxf(x1,2*q.x);
+  y0=fminf(y0,2*q.y);y1=fmaxf(y1,2*q.y);
+ }
+ int l=clamp(x0-2,0,1280),r=clamp(x1+3,0,1280);
+ int t=clamp(y0-2,0,720),b=clamp(y1+3,0,720);
+ if(r<=l||b<=t)return 0;
+ glScissor(l,720-b,r-l,b-t);return 1;
+}
+static Vec mixColor(Vec a,Vec b,float t){return (Vec){a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t};}
+static void drawClouds(float dusk){
+
+ Vec color=mixColor((Vec){1,1,1},(Vec){.23f,.27f,.43f},dark);
+ color=mixColor(color,(Vec){1,.77f,.65f},dusk*.86f);
+ color=mixColor(color,mixColor((Vec){.61f,.66f,.73f},(Vec){.17f,.19f,.28f},dark),rain*.92f);
+ float shift=fmodf(seconds*.45f,CLOUD_PERIOD);
+ glUniform1f(uCloudPass,1.f);
+ glUniform2f(uCloudAnim,shift,CLOUD_BASE_Y);
+ glUniform4f(uCloudTint,color.x,color.y,color.z,1.f);
+ // The window restricts the visible span to less than 80 blocks on either side.
+ int first=mod((int)floorf(-shift/16)-5,32);
+ for(int left=11;left;first=0){
+  int n=left<32-first?left:32-first;
+  glDrawArrays(GL_TRIANGLES,COUNT*4+30+cloudOffsets[first],cloudOffsets[first+n]-cloudOffsets[first]);
+  left-=n;
+ }
+ glUniform1f(uCloudPass,0.f);
+}
+static void draw(void){
+ rainAudio();clockTexture(sysStatus.clock);
+ if(opened&&zoom>=1&&!launchEntry&&(focus!=4||bookPage==2)){if((focus==0||focus==4)&&!doneGames)gamePage();else if(focus==8&&!doneHB)scanPage();prefetch();}
+ float a=zoom*zoom*(3-2*zoom),p=pitch+a*(focus==0?.16f:focus==1?.365f:focus==8?.25f:.06f);
+ cam=(Vec){target[focus].x*.31f*a,1.62f,.65f+(target[focus].z-.65f)*.31f*a};
+ if(focus==7){cam.x=-1.24f*a;cam.y+=.74f*a;cam.z=.65f*(1-.425f*a);p=pitch-.055f*a;}
+ float direction=yaw;
+ if(preview){
+  int room=setting==21||setting==23;
+  cam=room?(Vec){.53f,1.28f,.53f}:(Vec){0,1.62f,.65f};
+  direction=room?-2.35619449f:0;p=room?-.048f:.11f;
+  if(setting==26){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
+ }
+ cy=cosf(direction);sy=sinf(direction);cp=cosf(p);sp=sinf(p);
+
+ float dusk=4*dark*(1-dark)*(1-rain);
+
+
+ glClearColor((132-112*dark+144*dusk-26*rain*(1-dark))/255,
+  (198-164*dark+16*dusk-66*rain*(1-dark))/255,
+  (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+ glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);glUniform2f(uWeather,rain,dusk);
+ glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
+ float lid=ease(zoom*1.75f);
+ glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
+ glUniform4f(uAnim,(int)(seconds*10)%8,(int)(seconds*2)%4,(int)(seconds*2)%3,.95f+.07f*sinf(seconds*6)+.04f*sinf(seconds*13));
+ Rect t=uv[ART+album];glUniform4f(uArt,t.x,t.y,t.w,t.h);glUniform1f(uLight,dark);glUniform1f(uFilter,smoothing);
+ glBindBuffer(GL_ARRAY_BUFFER,mesh);glEnableVertexAttribArray(3);
+ glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Compact),0);
+ glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,sizeof(Compact),(void*)12);
+ glVertexAttribPointer(2,4,GL_UNSIGNED_SHORT,GL_FALSE,sizeof(Compact),(void*)20);
+ glVertexAttribPointer(3,4,GL_UNSIGNED_BYTE,GL_FALSE,sizeof(Compact),(void*)28);
+ glEnableVertexAttribArray(4);glVertexAttribPointer(4,4,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(Compact),(void*)32);
+ // Use the full mesh for steep views or a camera still turning during zoom.
+ int sector=mod((int)floorf(yaw*(8/PI)+.5f),16);
+ if((focus==7&&a>0)||fabsf(p)>.6f||(a>0&&fabsf(wrap(yaw-yAngle(focus)))>.55f))sector=16;
+ int k=zoom==0?sel:focus;
+ if((zoom==0||zoom==1)&&k!=7&&k!=5&&k>=0&&k<9&&fabsf(wrap(yaw-yAngle(k)))<.00001f&&fabsf(pitch-pAngle(k))<.00001f)
+  sector=17+k+(zoom==1?9:0);
+ if(preview)sector=16;
+ unsigned offset=ranges[sector][0],inside=ranges[sector][2],outside=ranges[sector][1]-inside;
+ P frame=view((P){-2.96f,2.5f,0,0,0});
+ if(frame.z>-.73f&&fabsf(frame.x)<frame.z*1.01f+1.1f&&fabsf(frame.y)<frame.z*.57f+.92f)glDrawArrays(GL_TRIANGLES,COUNT*4,30);
+ glDrawElements(GL_TRIANGLES,inside,GL_UNSIGNED_SHORT,(void*)(uintptr_t)offset);
+ drawWild(RUNNER);
+ if(standMode&&cosf(direction+2.21f)>.18f)drawWild(STAND);
+  if(joyL)drawWild(LEFT1);else drawWild(LEFT0);
+  if(joyR)drawWild(RIGHT1);else drawWild(RIGHT0);
+ int clip=windowClip();
+ if(clip){
+  glEnable(GL_SCISSOR_TEST);
+
+  if(region==1)drawWild(TAIGA);else if(region==2)drawWild(DESERT);
+  else if(outside)glDrawElements(GL_TRIANGLES,outside,GL_UNSIGNED_SHORT,(void*)(uintptr_t)(offset+2*inside));
+  drawClouds(dusk);
+  glUseProgram(skyProgram);
+  glUniform4f(skyAngle,cy,sy,cp,sp);glUniform1f(skyNight,dark);glUniform2f(skyWeather,rain,dusk);
+  skyUniforms();
+  glDepthMask(GL_FALSE);glDrawArrays(GL_TRIANGLES,COUNT*4+30,3);glDepthMask(GL_TRUE);
+  glUseProgram(program);
+  glDisable(GL_SCISSOR_TEST);
+ }
+ {
+ glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+ glDrawElements(GL_TRIANGLES,72,GL_UNSIGNED_SHORT,(void*)(SECTOR_BYTES-144));
+ glDepthMask(GL_TRUE);glDisable(GL_BLEND);}
+ bedCat();
+ hud(a);
+ if(quick)drawQuick();
+ else if(!opened&&!locked&&noticeTime>0)label(notice,445,1,rgb(255,215,120));
+ if(contextEntry)drawContext();
+ if(!locked&&!travelling){toastDraw();drawLaunch();}
+ if(opacityPct<100&&!locked){
+  for(int j=uiStart;j<used;j++){
+   U c=ui[j].color;
+   int pct=(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
+   ui[j].color=(c&0xffffff)|(((c>>24)*pct/100)<<24);
+  }
+ }
+ if(locked||unlockFade>0)drawLock();
+ if(stats&&!locked){
+ static const unsigned short digits[]={31599,11415,29671,29647,23497,31183,31215,29257,31727,31695};
+ rectangle(14,12,98,36,rgb(20,20,28));
+ int values[]={fps/10%10,fps%10};
+ rectangle(14,48,98,3,smoothing?rgb(92,202,255):rgb(200,165,90));
+ for(int i=0;i<5;i++){int bits=i<2?digits[values[i]]:(int[]){0b111100110100100,0b111101111100100,31183}[i-2];
+ for(int j=0;j<15;j++)if(bits&(1<<(14-j)))rectangle(21+i*17+(i>1?5:0)+j%3*4,20+j/3*4,4,4,i<2?rgb(140,255,90):~0u);}
+ }
+ flushUI();
+}
+#ifdef __SWITCH__
+static void stage(const char*s){if(!trace)return;FILE*f=fopen("sdmc:/MineNX-boot.log","a");if(f){fprintf(f,"%s\n",s);fclose(f);}}
+#include <malloc.h>
+static void memorySample(void){
+ if(!trace)return;
+ struct mallinfo m=mallinfo();
+ char line[160];snprintf(line,sizeof line,"allocator active %zu KiB, arena %zu KiB, loader override %llu KiB",
+ m.uordblks/1024,m.arena/1024,(unsigned long long)(envHasHeapOverride()?envGetHeapOverrideSize()/1024:0));
+ stage(line);
+}
+static float stick(int v){float n=v/32768.f;return fabsf(n)<.18f?0:copysignf((fabsf(n)-.18f)/.82f,n);}
+int main(void){
+ padConfigureInput(8,HidNpadStyleSet_NpadStandard);
+ PadState pad;padInitializeDefault(&pad);
+ padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
+ stage("0.22.3 main");
+ if(!initDisplay()||!initGL()){
+ stage("GPU init failed");finishDisplay();consoleInit(NULL);printf("MineNX GPU init failed. %s\nPress + to exit.",error);
+ while(appletMainLoop()){padUpdate(&pad);if(padGetButtonsDown(&pad)&HidNpadButton_Plus)break;consoleUpdate(NULL);}consoleExit(NULL);return 1;}
+ stage("GPU ready");
+ draw();if(!eglSwapBuffers(display,surface)){finishDisplay();return 1;}
+ stage("First frame");library();inventoryInit();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
+ stage(accountStarted?"Account ready":"Account unavailable");
+ stage((psmStarted)?"Status services ready":"Status services partial");
+ if(!trace)optionsLoad();
+ featuresInit();wardrobeInit();loadProfile();
+ audioInit();
+ stage(audioReady?"Audio ready":"Audio unavailable");
+ appletHook(&appletCookie,appletHookCb,NULL);
+ stage("Menu ready");memorySample();int frames=0;float elapsed=0;
+ u64 prev=armGetSystemTick();float servicesAt=0,statusAt=0;NavState nav={0};
+ while(appletMainLoop()){
+  u64 now=armGetSystemTick();float real=(float)(now-prev)/armGetSystemTickFreq();float dt=clamp(real,.001f,.1f);prev=now;
+  elapsed+=real;frames++;if(elapsed>=.6f){fps=(int)clamp(frames/elapsed+.5f,0,99);elapsed=0;frames=0;}
+  pollSkin(0);padUpdate(&pad);u64 down=padGetButtonsDown(&pad),held=padGetButtons(&pad);
+  if(wakeRequest){travelling=0;wakeRequest=0;lockScreen();systemPoll();}
+  if(locked){
+   if(!held)readyUnlock=1;
+   if(readyUnlock&&down){locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
+   down=held=0;
+  }
+  if(down)helpTime=3;
+  if(down&HidNpadButton_Plus)break;
+  if(launchEntry){
+   if(down&HidNpadButton_B)launchEntry=NULL;
+   else if(launchAge>=.5f){
+    Entry*e=launchEntry;launchEntry=NULL;
+    if(launchHB)launchNro(e->path);else launchGameId(e->id);
+   }
+   down=held=0;
+  }
+  static int wasConnected=-1;static float pollPad=-1;
+  if(seconds>=pollPad){pollPad=seconds+.5f;
+  u32 bits=hidGetNpadDeviceType(HidNpadIdType_Handheld);
+  for(int j=0;j<8;j++)bits|=hidGetNpadDeviceType((HidNpadIdType)j);
+  joyL=!!(bits&(HidDeviceTypeBits_HandheldLeft|HidDeviceTypeBits_JoyLeft));
+  joyR=!!(bits&(HidDeviceTypeBits_HandheldRight|HidDeviceTypeBits_JoyRight));
+  int connected=pad.active_id_mask|(pad.active_handheld?256:0);
+  for(int n=1;n<8;n++)if(hidGetNpadStyleSet((HidNpadIdType)n))connected|=1<<n;
+  if(wasConnected>=0&&(connected&~wasConnected))toast("Контроллер подключён",SWORD_ITEM);
+  wasConnected=connected;}
+  int mapModal=travelling;
+  HidAnalogStickState left=padGetStickPos(&pad,0),right=padGetStickPos(&pad,1);
+  int context=locked||unlockFade>.75f||launchEntry?50:travelling?40:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
+  int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
+  int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
+  int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
+  if(context==0||context==1||context==2||context==5||context==7||context==9||context==40){
+   int side=!!(held&HidNpadButton_R)-!!(held&HidNpadButton_L);
+   if(side){dx=side;dy=0;}
+  }
+  int slider=opened&&focus==2&&(setting==8||setting==10||setting==12||setting==24||setting==25);
+  NavPulse pulse=menuPulse(&nav,context,dx,dy,left.x,left.y,dt,slider||(quick&&row<2));
+  if(travelling){
+   int dir=pulse.x;
+   if(down&HidNpadButton_B)closeMap(0);
+   else if(down&HidNpadButton_A)closeMap(1);
+   else if(dir)mapStep(dir);
+  }else if(!opened&&!locked&&!quick&&!launchEntry&&zoom<.02f&&unlockFade<.1f&&
+    (((down&HidNpadButton_Y)&&sel==5)||((down&HidNpadButton_A)&&lookingAtMap()))){
+   openMap();mapModal=1;
+  }
+  if(mapModal)down=held=0;
+  if(!opened&&!locked&&!quick&&!launchEntry&&zoom<.02f&&unlockFade<.1f&&(down&HidNpadButton_Y)){
+   if(sel==3){album=mod(album+1,3);toast(artNames[album],PAINTING_ITEM);}
+   else if(sel==0){plant=mod(plant+1,9);applyPlants();toast(plants[plant],WOOD_ITEM);}
+   if(sel==3||sel==0){audioSfx(SFX_TOGGLE);dirty=1;down&=~HidNpadButton_Y;}
+  }
+  if((down&HidNpadButton_ZL)&&!launchEntry){
+   clearNotice();row=0;
+   if(contextEntry)contextEntry=NULL;
+   else if(opened&&focus==0&&count)contextEntry=&entries[list[mod(indexGame,count)]];
+   else if(!opened&&zoom<.02f){
+    quick=!quick;
+    if(quick){
+     brightness=-1;
+     if(!lightService)lightService=R_SUCCEEDED(lblInitialize())?1:-1;
+     float b;if(lightService==1&&R_SUCCEEDED(lblGetCurrentBrightnessSetting(&b)))brightness=clamp(b*100+.5f,0,100);
+    }
+   }
+   audioSfx(SFX_CLICK);
+  }
+  preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
+  int modal=mapModal||preview||quick||contextEntry||locked||unlockFade>.75f;
+  if(quick||contextEntry){
+   int v=pulse.y;
+   int h=pulse.x;
+   if(v||h){clearNotice();audioSfx(SFX_CLICK);}
+   if(down&HidNpadButton_B){quick=0;contextEntry=NULL;clearNotice();if(!trace)save();}
+   else if(quick){
+    row=mod(row+v,8);if(h)quickAdjust(h);
+    if(down&HidNpadButton_A)quickChoose();
+   }else{
+    row=mod(row+(h?h:v),4);if(down&HidNpadButton_A)chooseContext();
+   }
+  }
+  if(modal)down=held=0;
+  if(opened&&focus==6&&(down&HidNpadButton_X)){
+   if(folderCount>1)songChange(1,1);else showNotice("Музыка на SD: /switch/MineNX/music");
+   down&=~HidNpadButton_X;
+  }
+  if(opened&&focus==6&&(down&HidNpadButton_Y)){playMode=(playMode+1)%3;audioSfx(SFX_CLICK);dirty=1;}
+  if(opened&&focus==0&&(down&HidNpadButton_StickR))toggleGrid();
+  if(grid&&(down&HidNpadButton_Minus)){searchGames();down&=~HidNpadButton_Minus;}
+  if(grid&&(down&HidNpadButton_ZR))nextOrder();
+
+  if(!grid&&(down&HidNpadButton_ZR)){smoothing=!smoothing;audioSfx(SFX_CLICK);}
+  if(modal){right=(HidAnalogStickState){0};pulse=(NavPulse){0};shoulder=0;}
+  if(opened&&focus==2){
+   if(shoulder)navigate(shoulder);
+   else if(pulse.y)settingsMove(pulse.y);
+   else if(pulse.x){changeSetting(pulse.x);if(pulse.first)audioSfx(SFX_TOGGLE);}
+  }else if(grid){
+   if(shoulder)moveGrid(0,0,shoulder);
+   else if(pulse.x||pulse.y)moveGrid(pulse.x,pulse.y,0);
+  }else if(opened&&focus==5){
+   if(pulse.y)powerMove(pulse.y);
+  }else if(pulse.x)navigate(pulse.x);
+  if(down&HidNpadButton_B){
+   if(detail){detail=0;audioSfx(SFX_CLICK);}
+   else if(grid&&query[0]){query[0]=0;rebuild(1);}
+   else if(opened&&focus==0&&grid!=defaultGrid)toggleGrid();
+   else if(opened){int changed=dirty;if(!trace)save();if(!trace&&changed&&!saveError&&focus==2)toast("Настройки сохранены",TABLE_ITEM);if(!saveError||focus!=2||msg>0){audioSfx((focus==0||focus==1||focus==8)?SFX_CHEST_CLOSE:SFX_CLICK);opened=false;grid=0;}else msg=3;}
+   else {audioSfx(SFX_CLICK);aim(0);}
+  }
+  else if(down&HidNpadButton_A)action();
+  if((down&HidNpadButton_StickL)&&opened&&(focus<2||focus==8)){detail=!detail;audioSfx(SFX_CLICK);}
+  if(down&HidNpadButton_X){if(opened&&focus==0){filtered^=1;gamesList();}else shown=!shown;audioSfx(SFX_CLICK);}
+  if(down&HidNpadButton_Minus){night=night==2?(dark<.5f):!night;dirty=1;audioSfx(SFX_CLICK);}
+  if((down&HidNpadButton_Y)&&opened&&focus==0)if(count){
+   Entry*e=&entries[list[mod(indexGame,count)]];e->liked^=1;
+   toast(e->liked?"Добавлено в избранное":"Убрано из избранного",STAR);
+   if(e->liked)audioSfx(SFX_ACHIEVE);dirty=1;if(filtered)rebuild(1);audioSfx(SFX_CLICK);}
+  if((down&HidNpadButton_Minus)||(!grid&&(down&HidNpadButton_ZR))||(!(opened&&focus==0)&&(down&HidNpadButton_X)))dirty=1;
+  if(quitRequested)break;
+  tick(dt,stick(right.x),stick(right.y));
+  int refresh=seconds-servicesAt>=2;updateServices(refresh);if(refresh)servicesAt=seconds;
+  static int oldCharge=-1,oldBattery=-1;
+  if(sysStatus.batteryOk){
+   if(oldCharge==0&&sysStatus.charging)toast("Зарядка подключена",TABLE_ITEM);
+   if(!sysStatus.charging&&sysStatus.battery<=15&&(oldBattery<0||oldBattery>15||oldCharge==1))toast("Низкий заряд батареи",BED_ITEM);
+   oldCharge=sysStatus.charging;oldBattery=sysStatus.battery;
+  }
+  if(seconds-statusAt>=1.0f){systemPoll();statusAt=seconds;}
+  draw();if(!eglSwapBuffers(display,surface))break;
+ }
+ memorySample();pollSkin(1);stopIcons();if(pdmState==1)pdmqryExit();endScan();if(!trace)save();appletUnhook(&appletCookie);audioStop();endServices();systemStop();accountsStop();if(nsOK)nsExit();glDeleteBuffers(1,&catBuffer);glDeleteProgram(skyProgram);glDeleteProgram(program);glDeleteProgram(overlay);glDeleteTextures(1,&image);
+ GLuint buffers[]={mesh,indices,stream};glDeleteBuffers(3,buffers);finishDisplay();return 0;
+}
+#else
+static U buf[1280*720];
+static void snapshot(char *name){
+ draw();glReadPixels(0,0,1280,720,GL_RGBA,GL_UNSIGNED_BYTE,buf);if(glGetError())abort();FILE *out=fopen(name,"wb");fwrite(buf,sizeof buf,1,out);fclose(out);}
+static void capture(char *name){for(int i=0;i<60;i++)tick(1.f/60,0,0);snapshot(name);}
+int main(void){
+ FILE *in=fopen("scene.bin","rb");fread(world,sizeof world,1,in);fclose(in);
+ in=fopen("pixels.bin","rb");fread(raw,1,sizeof raw,in);fclose(in);
+ if(!initDisplay()){fprintf(stderr,"Display error %x\n",eglGetError());return 1;}
+ if(!initGL()){fprintf(stderr,"GL init error %x %s\n",glGetError(),error);return 1;}
+ fprintf(stderr,"%s\n",glGetString(GL_RENDERER));library();inventoryInit();natureInit();catInit();featuresInit();wardrobeInit();audioInit();systemStart();
+ aim(0);night=weather=0;capture("home.raw");helpTime=0;snapshot("hotbar.raw");
+ aim(7);helpTime=0;capture("fireplace.raw");action();capture("watch.raw");opened=false;zoom=0;aim(0);
+ climate(19,30,0);night=2;dark=clockDark;capture("sunset.raw");
+ night=0;weather=1;rain=1;dark=0;capture("rain.raw");
+ night=weather=2;aim(2);action();settingsMove(-1);capture("climate.raw");
+ navigate(1);if(setting!=11)abort();
+ opened=false;zoom=0;night=weather=0;rain=dark=0;
+ aim(2);action();settingsPage=2;settingsRow=2;setting=8;settingsMove(1);if(setting!=10)abort();capture("settings_audio.raw");opened=false;zoom=0;
+ aim(3);action();capture("album.raw");opened=false;zoom=0;
+ aim(4);action();navigate(-1);capture("info.raw");opened=false;zoom=0;
+ aim(5);capture("awake.raw");capture("awake.raw");attention=0;snapshot("asleep.raw");action();capture("power.raw");opened=false;zoom=0;
+ aim(1);capture("ready.raw");action();navigate(2);
+ for(int i=0;i<17;i++)tick(1.f/60,0,0);
+ snapshot("flight.raw");capture("system.raw");detail=1;capture("system_detail.raw");
+ opened=false;detail=0;night=1;aim(0);capture("grove.raw");capture("grove.raw");
+ if(getenv("PREVIEW")){
+  night=0;opened=false;aim(1);capture("ready.raw");capture("ready.raw");
+ for(int i=0;i<56;i++){
+  if(i==5)action();
+  if(i==23)navigate(1);
+  if(i==37)opened=false;
+  for(int k=0;k<3;k++)tick(1.f/60,0,0);
+  char file[32];snprintf(file,sizeof file,"frames/%02d.raw",i);snapshot(file);
+  }
+ }
+ if(getenv("SKY")){
+  shown=0;opened=0;detail=0;menusReady=0;focus=0;zoom=0;night=weather=0;rain=dark=0;
+  yaw=goalY=0;pitch=goalP=.18f;
+  snapshot("sky_a.raw");
+  for(int i=0;i<120;i++)tick(1.f/60,0,0);
+  snapshot("sky_b.raw");
+ }
+ finishDisplay();return 0;
+}
+#endif
