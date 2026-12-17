@@ -327,10 +327,6 @@ static int uiStart;
 #include "nav.h"
 static void hud(float a){
  if(menusReady&&!region)gardenBee();
- if(cy>0){
-  if(joyL)spark((P){-1.5,1.59,-3.35},12,.68,0);
-  if(joyR)spark((P){1.5,1.59,-3.35},12,.68,0);
- }
  motes(a);
  if(region==1&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
  if(rain>.015f&&cy>0&&region!=1)for(int j=0;j<320;j++){
@@ -606,8 +602,11 @@ static void draw(void){
  glDrawElements(GL_TRIANGLES,inside,GL_UNSIGNED_SHORT,(void*)(uintptr_t)offset);
  drawWild(RUNNER);
  if(standMode&&cosf(direction+2.21f)>.18f)drawWild(STAND);
-  if(joyL)drawWild(LEFT1);else drawWild(LEFT0);
-  if(joyR)drawWild(RIGHT1);else drawWild(RIGHT0);
+ // The lit torch outline uses inward-facing quads.
+ glEnable(GL_CULL_FACE);
+ if(joyL)drawWild(LEFT1);else drawWild(LEFT0);
+ if(joyR)drawWild(RIGHT1);else drawWild(RIGHT0);
+ glDisable(GL_CULL_FACE);
  int clip=windowClip();
  if(clip){
   glEnable(GL_SCISSOR_TEST);

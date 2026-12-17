@@ -1,9 +1,9 @@
 #define STAND 0,480
-#define LEFT0 480,72
-#define LEFT1 552,72
-#define RIGHT0 624,72
-#define RIGHT1 696,72
-#define RUNNER 768,192
-#define TAIGA 960,2736
-#define DESERT 3696,1224
-#define WILD_COUNT 4920
+#define LEFT0 480,36
+#define LEFT1 516,72
+#define RIGHT0 588,36
+#define RIGHT1 624,72
+#define RUNNER 696,192
+#define TAIGA 888,2736
+#define DESERT 3624,1224
+#define WILD_COUNT 4848
