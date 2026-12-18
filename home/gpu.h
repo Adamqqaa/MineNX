@@ -155,7 +155,7 @@ static const char *uvs=
 "void main(){gl_Position=vec4(pos.x/640.-1.,1.-pos.y/360.,pos.z,1.);v=tc/vec2(1024.,2048.);c=tint;}";
 static const char *ufs=
 "precision highp float;varying highp vec2 v;varying lowp vec4 c;uniform sampler2D atlas;"
- "void main(){vec4 t=texture2D(atlas,(floor(v*vec2(1024.,2048.))+.5)/vec2(1024.,2048.))*c;if(t.a<=0.)discard;gl_FragColor=vec4(t.rgb,t.a);}";
+ "void main(){vec4 t=texture2D(atlas,(floor(abs(v)*vec2(1024.,2048.))+.5)/vec2(1024.,2048.));if(v.y<0.&&t.r<.9)discard;t*=c;if(t.a<=0.)discard;gl_FragColor=vec4(t.rgb,t.a);}";
 static GLuint compile(GLenum type,const char *src){
  GLuint s=glCreateShader(type);glShaderSource(s,1,&src,NULL);glCompileShader(s);
  GLint ok=0;glGetShaderiv(s,GL_COMPILE_STATUS,&ok);if(!ok){glGetShaderInfoLog(s,sizeof error,0,error);return 0;}return s;

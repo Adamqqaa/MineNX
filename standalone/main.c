@@ -288,7 +288,6 @@ static const char *targetDescriptions[]={"Установленные игры и
 #include "controls.h"
 #include "features.h"
 static void settingsMove(int step){settingsRow=mod(settingsRow+step,rowCount());setting=rowOption();clearNotice();audioSfx(SFX_CLICK);}
-static void powerMove(int step){indexGame=mod(indexGame+step,3);detail=0;clearNotice();audioSfx(SFX_CLICK);}
 #include "extras.h"
 static void gamesList(void){
  detail=0;rebuild(0);
@@ -325,7 +324,7 @@ static void motes(float a){
  }
 }
 static float helpTime=4;
-static int uiStart;
+static int uiStart,bookStart,bookEnd;
 #include "travel.h"
 #include "nav.h"
 #include "carousel.h"
@@ -350,7 +349,7 @@ static void hud(float a){
  if(x>=0&&x<W&&y>=0&&y<H)quad(PETAL+j%12,x*2,y*2,12,12,1.001877f-.120113f*q.z,~0u);
  }
 
- uiStart=used;
+ uiStart=used;bookStart=bookEnd=0;
  if(!menusReady||locked||quick||contextEntry)return;
  if(travelling){travelMenu();return;}
  petLabel();
@@ -361,7 +360,7 @@ static void hud(float a){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
   if(focus==6){player();return;}
-  if((focus<2||focus==8)&&count){
+  if((focus<2||focus==3||focus==8)&&count){
    if(a<=.04f)return;
    carousel(0,count,slide);
    if(zoom<.81f)return;
@@ -388,11 +387,13 @@ static void hud(float a){
   }else if(focus==2){
    drawSettings();
   }else if(focus==3){
-   label(targetNames[focus],70,0,~0u);label(targetDescriptions[focus],118,0,rgb(195,195,195));
-   label("Нажми A, чтобы открыть системный альбом",250,0,rgb(255,255,85));
-   keyHints("A  Открыть альбом скриншотов     B  Назад",674);
+   int j=mod(indexGame,count);
+   carouselHeader("Альбом и картины",hotItem(focus),j,count);
+   label(j?artNames[j-1]:"Альбом Nintendo Switch",452,1,menuInk(true));
+   if(j&&j-1==album)label("На стене",526,0,menuAccent());
+   keyHints(j?"L / R  Выбор     A  Повесить     B  Назад":"L / R  Выбор     A  Открыть     B  Назад",674);
   }else if(focus==4){
-   showBook();
+   bookStart=used;showBook();bookEnd=used;
   }else if(focus==5){
    const char *opts[]={"Спящий режим","Перезагрузка","Выключение"};int current=mod(indexGame,3);
    menuTitle(targetNames[focus],BED_ITEM,149);
@@ -435,9 +436,10 @@ static void hud(float a){
 }
 static void navigate(int step){
  helpTime=3;
- if(opened&&focus==5)return;
+
  if(opened){
-  if((focus<2||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
+  if(focus==5)indexGame=mod(indexGame+step,3);
+  if((focus<2||focus==3||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
   if(focus==4){bookPage=mod(bookPage+step,4);pageTurn=1;audioSfx(SFX_PAGE);return;}
   if(focus==6)songChange(step,0);
   if(focus==2){settingsPage=mod(settingsPage+step,5);if(settingsRow>=rowCount())settingsRow=0;setting=rowOption();}
@@ -452,7 +454,7 @@ static void action(void){
  if(!opened){
   if(sel<0||zoom>.02f)return;
   focus=sel;aim(sel);opened=true;count=0;slide=indexGame=0;msg=0;
-  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
   if(focus==6)scanMusic();
   if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
   if(focus==2){settingsPage=0;settingsRow=0;setting=0;}
@@ -471,7 +473,11 @@ static void action(void){
   if(setting==6&&soundOn)audioSfx(SFX_CLICK);
  }
  else if(focus==4)navigate(1);
- else if(focus==3)launchSystemApp(2);
+ else if(focus==3){
+  int j=mod(indexGame,4);
+  if(!j)launchSystemApp(2);
+  else{album=j-1;dirty=1;audioSfx(SFX_TOGGLE);}
+ }
  else if(focus==5)launchPower(mod(indexGame,3));
  else if(focus==6){audioSfx(SFX_CLICK);musicOn^=1;audioApply();dirty=1;}
 }
@@ -627,7 +633,7 @@ static void draw(void){
   float fade=launchEntry?1-ease(launchAge/.22f):1;
   for(int j=uiStart;j<used;j++){
    U c=ui[j].color;
-   int pct=(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
+   int pct=(j>=bookStart&&j<bookEnd)?100:(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
    ui[j].color=(c&0xffffff)|(((U)((c>>24)*pct*fade/100))<<24);
   }
  }
@@ -710,7 +716,7 @@ int main(void){
   int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
   int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
   int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
-  if(context==0||context==1||context==2||context==5||context==7||context==9||context==40){
+  if(context==0||context==1||context==2||context==4||context==6||context==5||context==7||context==9||context==40){
    int side=!!(held&HidNpadButton_R)-!!(held&HidNpadButton_L);
    if(side){dx=side;dy=0;}
   }
@@ -778,8 +784,8 @@ int main(void){
   }else if(grid){
    if(shoulder)moveGrid(0,0,shoulder);
    else if(pulse.x||pulse.y)moveGrid(pulse.x,pulse.y,0);
-  }else if(opened&&focus==5){
-   if(pulse.y)powerMove(pulse.y);
+  }else if(opened&&(focus==5||focus==3)){
+   if(pulse.x||pulse.y)navigate(pulse.x?pulse.x:pulse.y);
   }else if(pulse.x)navigate(pulse.x);
   if(down&HidNpadButton_B){
    if(detail){detail=0;audioSfx(SFX_CLICK);}
@@ -795,7 +801,7 @@ int main(void){
   if((down&HidNpadButton_Y)&&opened&&focus==0)if(count){
    Entry*e=&entries[list[mod(indexGame,count)]];e->liked^=1;
    toast(e->liked?"Добавлено в избранное":"Убрано из избранного",STAR);
-   if(e->liked)audioSfx(SFX_ACHIEVE);dirty=1;if(filtered)rebuild(1);audioSfx(SFX_CLICK);}
+   dirty=1;if(filtered)rebuild(1);audioSfx(SFX_CLICK);}
   if((down&HidNpadButton_Minus)||(!grid&&(down&HidNpadButton_ZR))||(!(opened&&focus==0)&&(down&HidNpadButton_X)))dirty=1;
   if(quitRequested)break;
   tick(dt,stick(right.x),stick(right.y));

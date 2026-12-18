@@ -8,7 +8,20 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.10
+## What's new in HOME 0.23.11
+
+- MineNX shows the lock screen at startup and on wake. Press any button to unlock.
+- Open **System Settings** in the shulker box or **Console** at the crafting table. Press **B** to return.
+- The painting opens a carousel with Album and three wall designs. The bed keeps its vertical power menu.
+- Book pages use solid ink at every interface opacity. All 32 bed and shulker icons have been corrected.
+- The jukebox has ten tracks. Adding a favorite no longer plays the achievement sound.
+- **+** resumes a suspended game and otherwise leaves HOME open. The shulker box now offers locally saved news and the system friend list.
+
+In MineNX Toggle, press **A** to check for HOME 0.23.11, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
+
+<details>
+<summary>HOME 0.23.10</summary>
+
 
 - **Lock screen.** The camera looks out over your current landscape. Time, date and battery level sit along the bottom, leaving the view open.
 - **Text and controls.** Minecraft Java Edition bitmap letters replace the old font. English and Russian text now has solid pixel edges. Stick presses have distinct symbols so you can tell them apart from L and R.
@@ -18,13 +31,13 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 - **Room.** You can select either half of the bed. Aim directly at the cat to wake it. Selecting the bed alone leaves it asleep.
 - **Notifications.** Alerts slide in from the left when the quick menu is open, keeping its controls visible.
 
-In MineNX Toggle, press **A** to check for HOME 0.23.10, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
+</details>
 
 ![Lock screen at night](docs/screenshots/lock-night.png)
 
 ## Install
 
-[MineNX HOME 0.23.10](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.10-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.11](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.11-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and backup status](docs/screenshots/toggle.png)
 
@@ -72,7 +85,7 @@ Use **L / R**, the D-pad or the left stick to select an object. Look around with
 | Chest under the window | Browse, search and launch installed games |
 | Shulker box | Open system apps and controller options |
 | Crafting table | Adjust graphics, interface, audio, room and world settings |
-| Painting | Open the Switch screenshot and video album |
+| Painting | Open the Switch album or choose a wall painting |
 | Book | View your profile, console status, play statistics and MineNX version. Turn pages with **L / R** |
 | Bed | Sleep, restart or power off the console |
 | Jukebox | Play records or music from the microSD |
@@ -133,7 +146,7 @@ Choose clear skies, rain, changing weather or a thunderstorm. Thunder follows ea
 | --- | --- |
 | ![Selecting the Beginning 2 record](docs/screenshots/music.jpg) | ![Clock with a digital Switch time display](docs/screenshots/clock.jpg) |
 
-The jukebox includes *Beginning 2*, *Cat*, *Chirp* and *Stal*. Put MP3, OGG or WAV files in `sdmc:/switch/MineNX/music/`. Each immediate subfolder becomes a playlist.
+The jukebox includes *Beginning 2*, *Cat*, *Chirp*, *Stal*, *Sweden*, *Wet Hands*, *Minecraft*, *Dry Hands*, *Subwoofer Lullaby* and *Mice on Venus*. Put MP3, OGG or WAV files in `sdmc:/switch/MineNX/music/`. Each immediate subfolder becomes a playlist.
 
 **L / R** change tracks, **A** pauses or resumes, **X** switches playlists and **Y** cycles through loop, repeat one and shuffle.
 
@@ -156,14 +169,17 @@ At the crafting table, switch tabs with **L / R**, select rows with **Up / Down*
 | Audio | Interface sounds, background music, master volume and rain volume |
 | Room | Bed, shulker box, cat coat, wall wood, painting and record |
 | World | Location, flowers, armor stand, ambient sounds, skin download and cat name |
+| Console | Brightness, internet connection, button mapping, profile, user creation and Mii editor |
+
+![Console settings](docs/screenshots/console.png)
 
 ## System apps and HOME limitations
 
 ![System app carousel above the shulker box](docs/screenshots/shulker.jpg)
 
-HOME supports the eShop, Album, Controllers, sleep and user selection. News, System Settings and Nintendo Switch Online are visible but cannot be launched yet.
+The shulker box offers eShop, Album, Controllers, sleep, user selection and the Console tab. News reads up to 64 locally stored articles. Use **L / R** to change articles and **Up / Down** to scroll. Friends opens the system friend list. The full Nintendo Switch Online app and the original System Settings menu are unavailable.
 
-Press **+** to resume a suspended game. If no game is suspended, it opens hbmenu in application mode using an installed, launchable game, `hbmenu.nro` and `atmosphere/hbl.nsp`. To close a suspended game, hold **ZL** and press **+** twice within four seconds. **Unsaved progress will be lost.**
+Press **+** to resume a suspended game. With no suspended game, **+** does nothing. Open hbmenu from the Ender chest. To close a suspended game, hold **ZL** and press **+** twice within four seconds. **Unsaved progress will be lost.**
 
 ## Restore HOME
 
@@ -191,7 +207,20 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.10
+## Что нового в HOME 0.23.11
+
+- Экран блокировки появляется при включении и пробуждении. Для разблокировки нажмите любую кнопку.
+- Откройте **Системные настройки** в шалкере или **Консоль** на верстаке. Нажмите **B** для возврата.
+- Картина открывает карусель с альбомом и тремя картинами для стены. У кровати осталось вертикальное меню питания.
+- Текст в книге читается при любой прозрачности интерфейса. Исправлены 32 иконки кроватей и шалкеров.
+- В проигрывателе десять треков. Добавление игры в избранное больше не сопровождается звуком достижения.
+- **+** возвращает в приостановленную игру. Если игры нет, HOME остаётся открытым. В шалкере доступны сохранённые новости и системный список друзей.
+
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.11, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
+
+<details>
+<summary>HOME 0.23.10</summary>
+
 
 - **Экран блокировки.** Камера показывает пейзаж за окном в выбранной локации. Время, дата и заряд расположены внизу экрана.
 - **Текст и управление.** Для кириллицы и латиницы используется растровый шрифт Minecraft Java Edition. Убрали полупрозрачные стыки внутри букв. Нажатия стиков теперь легко отличить от кнопок L и R.
@@ -201,13 +230,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - **Комната.** Выбрать кровать можно по обеим половинам. Чтобы разбудить кота, наведите прицел прямо на него. При выборе кровати кот продолжит спать.
 - **Уведомления.** Пока открыто быстрое меню, уведомления появляются слева и оставляют кнопки на виду.
 
-В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.10, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
+</details>
 
 ![Экран блокировки ночью](docs/screenshots/lock-night.png)
 
 ## Установка
 
-[MineNX HOME 0.23.10](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.10-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.11](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.11-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
@@ -255,7 +284,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 | Сундук под окном | Открыть библиотеку установленных игр, найти игру и запустить её |
 | Шалкер | Перейти к системным приложениям и управлению контроллерами |
 | Верстак | Настроить графику, интерфейс, звук, комнату и мир |
-| Картина | Открыть альбом снимков и видеозаписей Switch |
+| Картина | Открыть альбом Switch или выбрать картину для стены |
 | Книга | Посмотреть профиль, состояние консоли, статистику игр и версию MineNX. Страницы листаются кнопками **L / R** |
 | Кровать | Перевести консоль в сон, перезагрузить или выключить её |
 | Проигрыватель | Выбрать пластинку или музыку с microSD |
@@ -318,7 +347,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 | --- | --- |
 | ![Выбор пластинки Beginning 2](docs/screenshots/music.jpg) | ![Крупный план часов с цифровым временем Switch](docs/screenshots/clock.jpg) |
 
-В проигрывателе есть четыре записи — *Beginning 2*, *Cat*, *Chirp* и *Stal*. Для своей музыки создайте папку `sdmc:/switch/MineNX/music/` и скопируйте туда MP3, OGG или WAV. Вложенные папки первого уровня служат плейлистами.
+В проигрывателе десять записей — *Beginning 2*, *Cat*, *Chirp*, *Stal*, *Sweden*, *Wet Hands*, *Minecraft*, *Dry Hands*, *Subwoofer Lullaby* и *Mice on Venus*. Для своей музыки создайте папку `sdmc:/switch/MineNX/music/` и скопируйте туда MP3, OGG или WAV. Вложенные папки первого уровня служат плейлистами.
 
 **L / R** переключают треки, **A** ставит музыку на паузу или продолжает воспроизведение, **X** меняет плейлист, **Y** выбирает воспроизведение по кругу, повтор трека или случайный порядок.
 
@@ -341,14 +370,17 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 | Звук | Звуки интерфейса, фоновая музыка, общая громкость и громкость дождя |
 | Комната | Кровать, шалкер, окрас кота, дерево стен, картина и пластинка |
 | Мир | Локация, цветы, бронестойка, звуки мира, загрузка скина и имя кота |
+| Консоль | Яркость, подключение к интернету, назначение кнопок, профиль, добавление пользователя и редактор Mii |
+
+![Вкладка «Консоль»](docs/screenshots/console.png)
 
 ## Системные приложения и ограничения HOME
 
 ![Карусель системных приложений над открытым шалкером](docs/screenshots/shulker.jpg)
 
-В HOME доступны команды eShop, альбома, контроллеров, сна и выбора пользователя. Новости, настройки системы и Nintendo Switch Online пока не открываются.
+В шалкере доступны eShop, альбом, контроллеры, сон, выбор пользователя и вкладка «Консоль». «Новости» читают до 64 статей из памяти консоли. **L / R** переключают статьи, вверх и вниз прокручивают текст. «Друзья» открывают системный список друзей. Полное приложение Nintendo Switch Online и штатное меню системных настроек недоступны.
 
-**+** возвращает в приостановленную игру, а без неё открывает hbmenu в режиме приложения. Для запуска требуется установленная игра, которую можно открыть. Для этого нужны штатные `hbmenu.nro` и `atmosphere/hbl.nsp`. Чтобы закрыть приостановленную игру, удерживайте **ZL** и дважды нажмите **+** в течение четырёх секунд. Несохранённые данные игры будут потеряны.
+**+** возвращает в приостановленную игру. Если игры нет, кнопка ничего не делает. Для перехода в hbmenu используйте эндер-сундук. Чтобы закрыть приостановленную игру, удерживайте **ZL** и дважды нажмите **+** в течение четырёх секунд. Несохранённые данные игры будут потеряны.
 
 ## Восстановление HOME
 

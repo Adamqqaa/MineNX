@@ -1,4 +1,9 @@
 static void carouselItem(int i,int l,int t,int s,U tint){
+ if(focus==3){
+  int side=s*3/4;
+  quad(i?ART+i-1:PAINTING_ITEM,l+(s-side)/2,t+(s-side)/2,side,side,-1,tint);
+  return;
+ }
  if(focus==1||focus==6){
   static const int icons[]={NEWS_ITEM,SHOP_ITEM,PAINTING_ITEM,SWORD_ITEM,TABLE_ITEM,BED_ITEM,PLAYER_ITEM,PEARL_ITEM};
   int disc=focus==6,icon=disc?DISCIMG+i%4:icons[i];

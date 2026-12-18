@@ -8,8 +8,11 @@
 #endif
 #define RECORDS 256
 static char files[RECORDS][512],folders[32][160]={"Minecraft"};
-static const char*tracks[RECORDS]={"Beginning 2","Cat","Chirp","Stal"};
-static int totalTracks=4,folderCount=1,groupOf[RECORDS],playMode,scannedMusic;
+#include "playlist.h"
+#define BUILTIN_NAMES "Beginning 2","Cat","Chirp","Stal",EXTRA_NAMES
+enum { BUILTINS=sizeof((const char*[]){BUILTIN_NAMES})/sizeof(const char*) };
+static const char*tracks[RECORDS]={BUILTIN_NAMES};
+static int totalTracks=BUILTINS,folderCount=1,groupOf[RECORDS],playMode,scannedMusic;
 static float songTime,songLength;
 static int playingIndex=-1;
 static int byName(const void*a,const void*b){return strcasecmp(a,b);}
@@ -31,7 +34,7 @@ static void scanMusic(void){
  if(scannedMusic)return;
  scannedMusic=1;
  DIR*d=opendir(MUSIC_DIR);if(!d)return;
- strcpy(folders[1],"SD");readFolder(MUSIC_DIR,1);if(totalTracks>4)folderCount++;
+ strcpy(folders[1],"SD");readFolder(MUSIC_DIR,1);if(totalTracks>BUILTINS)folderCount++;
  struct dirent*de;
  while((de=readdir(d))&&folderCount<32&&totalTracks<RECORDS){
   if(de->d_name[0]=='.')continue;
@@ -55,7 +58,7 @@ static int songNext(int dir,int playlist){
 }
 static unsigned le32(const unsigned char*p){return (unsigned)p[0]|(unsigned)p[1]<<8|(unsigned)p[2]<<16|(unsigned)p[3]<<24;}
 static float duration(int idx){
- if(idx<4)return (float[]){182.603f,185.343f,185.583f,150.857f}[idx];
+ if(idx<BUILTINS)return (float[]){182.603f,185.343f,185.583f,150.857f,EXTRA_SECONDS}[idx];
  FILE*f=fopen(files[idx],"rb");if(!f)return 0;
  unsigned char b[4096];size_t n=fread(b,1,sizeof b,f);fseek(f,0,SEEK_END);long size=ftell(f);float result=0;
  if(n>=44&&!memcmp(b,"RIFF",4)&&le32(b+28))result=(size-44)/(float)le32(b+28);

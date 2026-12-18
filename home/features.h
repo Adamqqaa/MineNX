@@ -4,11 +4,11 @@ static const char*cats[]={"Рыжий","Чёрный","Смокинг","Брит
 static const char*woods[]={"Вишня","Дуб","Берёза","Ель","Тёмный дуб","Мангровое"};
 static const char*artNames[]={"Пейзаж","Ацтек","Албан"};
 
-static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир"};
+static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир","Консоль"};
 static const int tabKeys[5][6]={{0,1,2,9},{3,4,12,11,24,25},{6,7,8,10},{13,14,15,16,17,18},{19,20,21,22,23,26}};
 static int settingsPage,settingsRow,bookPage;
 static int rowCount(void){return (settingsPage==1||settingsPage>=3)?6:4;}
-static int rowOption(void){return tabKeys[settingsPage][settingsRow];}
+static int rowOption(void){return settingsPage==5?-1:tabKeys[settingsPage][settingsRow];}
 static const char *timesOfDay[]={"День","Ночь","Часы Switch"};
 static const char *skies[]={"Ясно","Дождь","Переменная","Гроза"};
 static float pageTurn,toastAge,launchAge;
@@ -73,6 +73,7 @@ static void featuresInit(void){
 static void loadProfile(void){
 #ifdef __SWITCH__
  if(!accountStarted)return;
+ avatar=0;snprintf(nickname,sizeof nickname,"Профиль недоступен");
  AccountUid uid=selectedAccount;
  if(!accountUidIsValid(&uid)&&R_FAILED(accountGetLastOpenedUser(&uid)))return;
  AccountProfile profile;AccountProfileBase base;AccountUserData data;
@@ -97,7 +98,10 @@ static void loadProfile(void){
 static void bookLine(const char*s,int y){
  char str[160];snprintf(str,sizeof str,"%s",s);
  while(*str&&textWidth(str)>344){int k=strlen(str)-1;while(k>0&&(str[k]&192)==128)k--;str[k]=0;}
- label(str,y,0,rgb(80,51,36));
+ // Negative V selects the ink-only glyph mask on parchment.
+ int first=used;
+ textAt(str,640-textWidth(str)/2,y,rgb(48,30,25));
+ for(int j=first;j<used;j++)ui[j].v=-ui[j].v;
 }
 static void showBook(void){
  char b[128];int w=438;
@@ -138,6 +142,7 @@ static void showBook(void){
  keyHints("L / R  Листать     B  Назад",660);
 }
 static void changeSetting(int step){
+ if(setting<0)return;
  int i=setting,*v=options[i];if(i==23||i==26)return;
  if(i==24||i==25)*v=clamp(*v+step*5,i==24?50:30,limits[i]);
  else if(i==8||i==10||i==12)*v=clamp(*v+step*(i==12?5:1),i==12?25:0,i==12?200:100);
@@ -153,26 +158,36 @@ static const char*choice(int i,char*b){
  case 0:return timesOfDay[v];case 9:return skies[v];
  case 11:return v?"Сетка":"Карусель";
  case 13:case 14:return colors[v];case 15:return cats[v];case 16:return woods[v];
- case 17:return artNames[v];case 18:return v>=4?"SD":tracks[v];
+ case 17:return artNames[v];case 18:return v>=BUILTINS?"SD":tracks[v];
  case 26:return *catName?catName:"A  Ввести";
  case 24:case 25:case 8:case 10:case 12:snprintf(b,24,"%d%%",v);return b;
  default:return v?"Вкл.":"Выкл.";
  }
 }
+#ifdef MINENX_HOME
+#define TAB_COUNT 6
+static void drawConsole(void);
+#else
+#define TAB_COUNT 5
+#endif
 static void drawSettings(void){
  menuTitle("Настройки",TABLE_ITEM,42);
- const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM};
- enderFrame(90,105,1100,68,2,false);
- for(int k=0;k<5;k++){
-  int x=90+220*k;int active=k==settingsPage;
-  int start=x+(221-textWidth(settingTabs[k])-47)/2;
+ const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM,BOX_ITEM};
+ int tabWidth=TAB_COUNT==6?198:220,left=640-tabWidth*TAB_COUNT/2;
+ enderFrame(left,105,tabWidth*TAB_COUNT,68,2,false);
+ for(int k=0;k<TAB_COUNT;k++){
+  int x=left+tabWidth*k;int active=k==settingsPage;
+  int start=x+(tabWidth-textWidth(settingTabs[k])-47)/2;
   if(active){
-   rectangle(x+6,111,208,56,rgb(42,28,57));
-   rectangle(x+6,163,208,4,rgb(177,103,229));
+   rectangle(x+6,111,tabWidth-12,56,rgb(42,28,57));
+   rectangle(x+6,163,tabWidth-12,4,rgb(177,103,229));
   }
   sprite(icons[k],start,120,36,36);
   textAt(settingTabs[k],start+47,124,active?menuInk(true):menuAccent());
  }
+#ifdef MINENX_HOME
+ if(settingsPage==5){drawConsole();return;}
+#endif
  for(int r=0;r<rowCount();r++){
   int i=tabKeys[settingsPage][r],y=(rowCount()==6?196:230)+r*(rowCount()==6?66:76);
   int on=i==setting,slider=i==8||i==10||i==12||i==24||i==25;

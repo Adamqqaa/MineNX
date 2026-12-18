@@ -1,3 +1,4 @@
+#define MINENX_HOME 1
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -7,7 +8,6 @@
 #include <time.h>
 #ifdef __SWITCH__
 #include <switch.h>
-#define MINENX_HOME 1
 #include "boot.h"
 #endif
 typedef uint32_t U;
@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.10"
+#define MINENX_VERSION "0.23.11"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -166,11 +166,25 @@ static Result openShop(AccountUid uid){
 }
 static void launchSystemApp(int idx){
  switch(idx){
- case 1:homeCommand(17,0);break;
+ case 1:case 7:case 8:
+  if(!accountUidIsValid(&selectedAccount))selectedAccount=pickAccount();
+  if(accountUidIsValid(&selectedAccount))homeCommand(idx==1?17:idx==7?18:14,idx==7?FriendsLaArgType_ShowFriendList:0);
+  else showNotice("Сначала выберите пользователя");
+  break;
+ case 9:homeCommand(13,0);break;
+ case 10:homeCommand(15,0);break;
+ case 11:homeCommand(11,0);break;
+ case 12:homeCommand(16,0);break;
  case 2:homeCommand(10,0);break;
  case 3:homeCommand(12,0);break;
  case 5:homeCommand(20,0);break;
- case 6:{AccountUid uid=pickAccount();if(accountUidIsValid(&uid))selectedAccount=uid;break;}
+ case 6:{
+  PselUserSelectionSettings settings={0};AccountUid uid={0};
+  Result rc=pselShowUserSelector(&uid,&settings);
+  if(R_SUCCEEDED(rc)&&accountUidIsValid(&uid)){selectedAccount=uid;showNotice("Пользователь выбран");}
+  else if(R_FAILED(rc))launchError("Выбор пользователя",rc);
+  break;
+ }
  default:showNotice("Раздел недоступен в MineNX HOME");break;
  }
 }
@@ -268,16 +282,17 @@ static void systemPoll(void){
 static void systemStop(void){}
 #endif
 
-static const char *systemNames[]={"Новости","Nintendo eShop","Альбом","Контроллеры","Системные настройки","Спящий режим","Пользователи","Nintendo Switch Online"};
-static const char *descriptions[]={"Новости Nintendo (из HOME-меню)","Магазин Nintendo","Снимки и видеозаписи","Подключение и порядок контроллеров","Параметры консоли (из HOME-меню)","Переход консоли в режим сна","Профили игроков","Сетевые функции Nintendo"};
+static const char *systemNames[]={"Новости","Nintendo eShop","Альбом","Контроллеры","Системные настройки","Спящий режим","Пользователи","Друзья"};
+static const char *descriptions[]={"Сохранённые на консоли статьи","Магазин Nintendo","Снимки и видеозаписи","Подключение и порядок контроллеров","Яркость, интернет, кнопки, профили и Mii","Переход консоли в режим сна","Профили игроков","Системный список друзей"};
 static const char *targetNames[]={"Библиотека игр","Системные приложения","Настройки","Альбом","Информация","Питание","Музыка","Часы","Homebrew"};
 static const char *targetDescriptions[]={"Установленные игры и избранное","eShop, альбом, контроллеры и другие разделы","Оформление, управление и звук MineNX","Скриншоты и видеозаписи Nintendo Switch","MineNX и состояние консоли","Сон, перезагрузка и выключение","Фоновая музыка","Время Switch","Приложения из папки /switch"};
 #include "ender_ui.h"
 #include "controls.h"
 #include "features.h"
 static void settingsMove(int step){settingsRow=mod(settingsRow+step,rowCount());setting=rowOption();clearNotice();audioSfx(SFX_CLICK);}
-static void powerMove(int step){indexGame=mod(indexGame+step,3);detail=0;clearNotice();audioSfx(SFX_CLICK);}
 #include "extras.h"
+#include "console.h"
+#include "news.h"
 static void gamesList(void){
  detail=0;rebuild(0);
 }
@@ -313,7 +328,7 @@ static void motes(float a){
  }
 }
 static float helpTime=4;
-static int uiStart;
+static int uiStart,bookStart,bookEnd;
 #include "travel.h"
 #include "nav.h"
 #include "carousel.h"
@@ -338,7 +353,7 @@ static void hud(float a){
  if(x>=0&&x<W&&y>=0&&y<H)quad(PETAL+j%12,x*2,y*2,12,12,1.001877f-.120113f*q.z,~0u);
  }
 
- uiStart=used;
+ uiStart=used;bookStart=bookEnd=0;
  if(!menusReady||locked||quick||contextEntry)return;
  if(travelling){travelMenu();return;}
  petLabel();
@@ -348,8 +363,9 @@ static void hud(float a){
  if(opened||a>0){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
+  if(newsOpen){drawNews();return;}
   if(focus==6){player();return;}
-  if((focus<2||focus==8)&&count){
+  if((focus<2||focus==3||focus==8)&&count){
    if(a<=.04f)return;
    carousel(0,count,slide);
    if(zoom<.81f)return;
@@ -376,11 +392,13 @@ static void hud(float a){
   }else if(focus==2){
    drawSettings();
   }else if(focus==3){
-   label(targetNames[focus],70,0,~0u);label(targetDescriptions[focus],118,0,rgb(195,195,195));
-   label("Нажми A, чтобы открыть системный альбом",250,0,rgb(255,255,85));
-   keyHints("A  Открыть альбом скриншотов     B  Назад",674);
+   int j=mod(indexGame,count);
+   carouselHeader("Альбом и картины",hotItem(focus),j,count);
+   label(j?artNames[j-1]:"Альбом Nintendo Switch",452,1,menuInk(true));
+   if(j&&j-1==album)label("На стене",526,0,menuAccent());
+   keyHints(j?"L / R  Выбор     A  Повесить     B  Назад":"L / R  Выбор     A  Открыть     B  Назад",674);
   }else if(focus==4){
-   showBook();
+   bookStart=used;showBook();bookEnd=used;
   }else if(focus==5){
    const char *opts[]={"Спящий режим","Перезагрузка","Выключение"};int current=mod(indexGame,3);
    menuTitle(targetNames[focus],BED_ITEM,149);
@@ -423,12 +441,13 @@ static void hud(float a){
 }
 static void navigate(int step){
  helpTime=3;
- if(opened&&focus==5)return;
+
  if(opened){
-  if((focus<2||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
+  if(focus==5)indexGame=mod(indexGame+step,3);
+  if((focus<2||focus==3||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
   if(focus==4){bookPage=mod(bookPage+step,4);pageTurn=1;audioSfx(SFX_PAGE);return;}
   if(focus==6)songChange(step,0);
-  if(focus==2){settingsPage=mod(settingsPage+step,5);if(settingsRow>=rowCount())settingsRow=0;setting=rowOption();}
+  if(focus==2){settingsPage=mod(settingsPage+step,TAB_COUNT);if(settingsPage==5)readBrightness();if(settingsRow>=rowCount())settingsRow=0;setting=rowOption();}
   detail=0;
   msg=0;
  }else aim(sel<0?0:roomOrder[mod(roomSlot(sel)+step,9)]);
@@ -440,10 +459,10 @@ static void action(void){
  if(!opened){
   if(sel<0||zoom>.02f)return;
   focus=sel;aim(sel);opened=true;count=0;slide=indexGame=0;msg=0;
-  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
   if(focus==6)scanMusic();
   if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
-  if(focus==2){settingsPage=0;settingsRow=0;setting=0;}
+  if(focus==2){fromShulker=0;settingsPage=0;settingsRow=0;setting=0;}
   clearNotice();
   if(focus==0||focus==1||focus==8)audioSfx(SFX_CHEST_OPEN);
   else if(focus==2)audioSfx(SFX_CLICK);
@@ -452,14 +471,25 @@ static void action(void){
   Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);beginLaunch(e,0);
  }else if(focus==8&&count){
   Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);beginLaunch(e,1);
- }else if(focus==1)launchSystemApp(mod(indexGame,8));
+ }else if(focus==1){
+  int app=mod(indexGame,8);detail=0;
+  if(app==4){
+   fromShulker=1;focus=2;aim(2);settingsPage=5;settingsRow=0;setting=rowOption();readBrightness();
+  }else if(app==0)openNews();
+  else{launchSystemApp(app);if(app==6)loadProfile();}
+ }
  else if(focus==2){
   audioSfx(SFX_CLICK);
+  if(settingsPage==5){consoleChoose();return;}
   if(setting==26){renameCat();return;}if(setting==23){pickSkin();return;}changeSetting(1);
   if(setting==6&&soundOn)audioSfx(SFX_CLICK);
  }
  else if(focus==4)navigate(1);
- else if(focus==3)launchSystemApp(2);
+ else if(focus==3){
+  int j=mod(indexGame,4);
+  if(!j)launchSystemApp(2);
+  else{album=j-1;dirty=1;audioSfx(SFX_TOGGLE);}
+ }
  else if(focus==5)launchPower(mod(indexGame,3));
  else if(focus==6){audioSfx(SFX_CLICK);musicOn^=1;audioApply();dirty=1;}
 }
@@ -615,12 +645,12 @@ static void draw(void){
   float fade=launchEntry?1-ease(launchAge/.22f):1;
   for(int j=uiStart;j<used;j++){
    U c=ui[j].color;
-   int pct=(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
+   int pct=(j>=bookStart&&j<bookEnd)?100:(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
    ui[j].color=(c&0xffffff)|(((U)((c>>24)*pct*fade/100))<<24);
   }
  }
  if(launchEntry&&!locked)drawLaunch();
- if(locked||unlockFade>0)drawLock();
+ if(menusReady&&(locked||unlockFade>0))drawLock();
  if(stats&&!locked){
  static const unsigned short digits[]={31599,11415,29671,29647,23497,31183,31215,29257,31727,31695};
  rectangle(14,12,98,36,rgb(20,20,28));
@@ -643,11 +673,11 @@ static void memorySample(void){
 }
 static float stick(int v){float n=v/32768.f;return fabsf(n)<.18f?0:copysignf((fabsf(n)-.18f)/.82f,n);}
 int main(void){
- readStartup();
+ readStartup();locked=startLocked;
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.10 main");
+ stage("0.23.11 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -660,6 +690,7 @@ int main(void){
  stage((psmStarted)?"Status services ready":"Status services partial");
  if(!trace)optionsLoad();
  featuresInit();wardrobeInit();loadProfile();
+ if(startLocked){lockScreen();audioPaused=1;}
  audioInit();
  stage(audioReady?"Audio ready":"Audio unavailable");
  appletHook(&appletCookie,appletHookCb,NULL);
@@ -684,7 +715,8 @@ int main(void){
    down=0;
   }
   if(down&HidNpadButton_Plus){
-   if(suspended)homeCommand(2,0);else launchNro(NULL);
+   if(suspended)homeCommand(2,0);
+   down&=~HidNpadButton_Plus;
    if(quitRequested)break;
   }
   if(launchEntry){
@@ -711,12 +743,18 @@ int main(void){
   int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
   int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
   int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
-  if(context==0||context==1||context==2||context==5||context==7||context==9||context==40){
+  if(context==0||context==1||context==2||context==4||context==6||context==5||context==7||context==9||context==40){
    int side=!!(held&HidNpadButton_R)-!!(held&HidNpadButton_L);
    if(side){dx=side;dy=0;}
   }
   int slider=opened&&focus==2&&(setting==8||setting==10||setting==12||setting==24||setting==25);
   NavPulse pulse=menuPulse(&nav,context,dx,dy,left.x,left.y,dt,slider||(quick&&row<2));
+  if(newsOpen&&!locked&&!launchEntry){
+   if(down&HidNpadButton_B)newsOpen=0;
+   else if(pulse.x)newsStep(pulse.x);
+   else if(pulse.y)newsScroll=clamp(newsScroll+pulse.y,0,newsLines>9?newsLines-9:0);
+   pulse=(NavPulse){0};down=held=0;shoulder=0;
+  }
   if(travelling){
    int dir=pulse.x;
    if(down&HidNpadButton_B)closeMap(0);
@@ -738,11 +776,7 @@ int main(void){
    else if(opened&&focus==0&&count)contextEntry=&entries[list[mod(indexGame,count)]];
    else if(!opened&&zoom<.02f){
     quick=!quick;
-    if(quick){
-     brightness=-1;
-     if(!lightService)lightService=R_SUCCEEDED(lblInitialize())?1:-1;
-     float b;if(lightService==1&&R_SUCCEEDED(lblGetCurrentBrightnessSetting(&b)))brightness=clamp(b*100+.5f,0,100);
-    }
+    if(quick)readBrightness();
    }
    audioSfx(SFX_CLICK);
   }
@@ -775,17 +809,23 @@ int main(void){
   if(opened&&focus==2){
    if(shoulder)navigate(shoulder);
    else if(pulse.y)settingsMove(pulse.y);
+   else if(pulse.x&&settingsPage==5){if(!settingsRow)consoleBrightness(pulse.x);}
    else if(pulse.x){changeSetting(pulse.x);if(pulse.first)audioSfx(SFX_TOGGLE);}
   }else if(grid){
    if(shoulder)moveGrid(0,0,shoulder);
    else if(pulse.x||pulse.y)moveGrid(pulse.x,pulse.y,0);
-  }else if(opened&&focus==5){
-   if(pulse.y)powerMove(pulse.y);
+  }else if(opened&&(focus==5||focus==3)){
+   if(pulse.x||pulse.y)navigate(pulse.x?pulse.x:pulse.y);
   }else if(pulse.x)navigate(pulse.x);
   if(down&HidNpadButton_B){
    if(detail){detail=0;audioSfx(SFX_CLICK);}
    else if(grid&&query[0]){query[0]=0;rebuild(1);}
    else if(opened&&focus==0&&grid!=defaultGrid)toggleGrid();
+   else if(opened&&focus==2&&fromShulker){
+    if(!trace)save();
+    if(!saveError||msg>0){focus=1;aim(1);fromShulker=0;slide=indexGame=4;count=8;clearNotice();}
+    else{showNotice("Ошибка записи на SD");msg=3;}
+   }
    else if(opened){int changed=dirty;if(!trace)save();if(!trace&&changed&&!saveError&&focus==2)toast("Настройки сохранены",TABLE_ITEM);if(!saveError||focus!=2||msg>0){audioSfx((focus==0||focus==1||focus==8)?SFX_CHEST_CLOSE:SFX_CLICK);opened=false;grid=0;}else msg=3;}
    else {audioSfx(SFX_CLICK);aim(0);}
   }
@@ -796,7 +836,7 @@ int main(void){
   if((down&HidNpadButton_Y)&&opened&&focus==0)if(count){
    Entry*e=&entries[list[mod(indexGame,count)]];e->liked^=1;
    toast(e->liked?"Добавлено в избранное":"Убрано из избранного",STAR);
-   if(e->liked)audioSfx(SFX_ACHIEVE);dirty=1;if(filtered)rebuild(1);audioSfx(SFX_CLICK);}
+   dirty=1;if(filtered)rebuild(1);audioSfx(SFX_CLICK);}
   if((down&HidNpadButton_Minus)||(!grid&&(down&HidNpadButton_ZR))||(!(opened&&focus==0)&&(down&HidNpadButton_X)))dirty=1;
   if(quitRequested)break;
   tick(dt,stick(right.x),stick(right.y));

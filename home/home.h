@@ -1,8 +1,15 @@
 // MineNX HOME, 2026-12-17. CardsNX 2.2 SMI layout, see switchu/smi_protocol.hpp.
 static u64 suspended;
+static bool startLocked;
 static void readStartup(void){
  AppletStorage s;
- if(R_SUCCEEDED(appletPopInData(&s)))appletStorageClose(&s);
+ if(R_SUCCEEDED(appletPopInData(&s))){
+  LibAppletArgs args={0};
+  // CardsNX MenuStartMode: MainMenu=0, StartupBoot=1, AppletReturn=2, WakeUp=3.
+  if(R_SUCCEEDED(appletStorageRead(&s,0,&args,sizeof args)))
+   startLocked=args.LaVersion==1||args.LaVersion==3;
+  appletStorageClose(&s);
+ }
  if(R_SUCCEEDED(appletPopInData(&s))){
   unsigned char buf[25]={0};
   if(R_SUCCEEDED(appletStorageRead(&s,0,buf,sizeof buf))){
@@ -27,8 +34,8 @@ static bool homeCommand(u32 command,u64 title){
  size_t len=16;
  if(command==1){
   msg.args.game.title=title;msg.args.game.uid=selectedAccount;len=40;
- }else if(command==17||command==19){
-  msg.args.hbl.uid=selectedAccount;msg.args.hbl.host=title;len=command==19?40:32;
+ }else if(command==14||command==17||command==18||command==19){
+  msg.args.hbl.uid=selectedAccount;msg.args.hbl.host=title;len=(command==19||command==18)?40:32;
  }
  AppletStorage s;
  Result rc=appletCreateStorage(&s,len);
@@ -49,9 +56,10 @@ static void pollHome(void){
   Result rc=appletStorageRead(&s,0,&n,sizeof n);
   appletStorageClose(&s);
   if(R_FAILED(rc)||n.magic!=0x53574E54)continue;
+  if(n.type==7)wakeRequest=1;
   if(n.type==2)suspended=0;
   if(n.type==3&&n.id)suspended=n.id;
   if(n.type==11)showNotice("CardsNX не выполнил команду");
-  if(n.type==1&&suspended){homeCommand(2,0);break;}
+  if(n.type==1&&suspended&&!locked&&!wakeRequest){homeCommand(2,0);break;}
  }
 }

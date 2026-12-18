@@ -1,7 +1,7 @@
 #ifndef MINENX_AUDIO_H
 #define MINENX_AUDIO_H
 #include "records.h"
-enum {SFX_CLICK=0,SFX_TOGGLE,SFX_CHEST_OPEN,SFX_CHEST_CLOSE,SFX_ORB,SFX_LEVELUP,SFX_ERROR,SFX_SLEEP,SFX_PAGE,SFX_ACHIEVE,SFX_MUSIC,SFX_COUNT};
+enum {SFX_CLICK=0,SFX_TOGGLE,SFX_CHEST_OPEN,SFX_CHEST_CLOSE,SFX_ORB,SFX_LEVELUP,SFX_ERROR,SFX_SLEEP,SFX_PAGE,SFX_MUSIC,SFX_COUNT};
 static int rainVolume=60;
 static int soundOn=1,musicOn=1,soundVolume=60;
 #ifdef __SWITCH__
@@ -41,11 +41,23 @@ static void audioApply(void){
  if(!Mix_PlayingMusic())Mix_PlayMusic(music,0);
  else Mix_ResumeMusic();
 }
+asm(".pushsection .rodata.playlist,\"a\"\n.balign 16\nplaylistData:\n.incbin \"playlist.bin\"\n.popsection\n");
+extern const unsigned char playlistData[];
 static void selectMusic(void){
  if(!mixOpened||!mixInited)return;
  const unsigned char*p[]={soundData+soundOff[8],TRACK_cat,TRACK_chirp,TRACK_stal};
  int len[]={soundLen[8],LEN_TRACK_cat,LEN_TRACK_chirp,LEN_TRACK_stal};
- Mix_Music *next=track>=4?Mix_LoadMUS(files[track]):Mix_LoadMUS_RW(SDL_RWFromConstMem(p[track],len[track]),1);
+ static const int bytes[]={EXTRA_BYTES};
+ _Static_assert(sizeof(bytes)/sizeof(*bytes)==BUILTINS-4,"playlist sizes");
+ Mix_Music *next;
+ if(track>=BUILTINS)next=Mix_LoadMUS(files[track]);
+ else{
+  const unsigned char *src=playlistData;
+  int size;
+  if(track<4){src=p[track];size=len[track];}
+  else{for(int i=0;i<track-4;i++)src+=bytes[i];size=bytes[track-4];}
+  next=Mix_LoadMUS_RW(SDL_RWFromConstMem(src,size),1);
+ }
  if(!next){track=playingIndex<0?0:playingIndex;showNotice("Не удалось загрузить музыку");return;}
  if(music){Mix_HaltMusic();Mix_FreeMusic(music);}
  music=next;playingIndex=track;songLength=duration(track);songTime=0;
@@ -64,7 +76,7 @@ static void audioInit(void){
  for(int i=0;i<8;i++)
   if(soundLen[i])chunks[i]=Mix_LoadWAV_RW(SDL_RWFromConstMem(soundData+soundOff[i],soundLen[i]),1);
  chunks[SFX_PAGE]=Mix_LoadWAV_RW(SDL_RWFromConstMem(FLIP,LEN_FLIP),1);
- chunks[SFX_ACHIEVE]=Mix_LoadWAV_RW(SDL_RWFromConstMem(ACHIEVE,LEN_ACHIEVE),1);
+
  if(codecs&MIX_INIT_OGG)selectMusic();
  audioReady=1;
  audioApply();

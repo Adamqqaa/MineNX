@@ -39,7 +39,7 @@ static int setCatName(const char*s){
  strcpy(catName,s);return 1;
 }
 #define NSETTINGS 27
-static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,3,2,8,2,1,0,200,100,0};
+static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0};
 static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction};
 static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота"};
 #include "cardstate.h"
@@ -239,9 +239,9 @@ static void save(void){
  mkdir("config",0777);
 #endif
  mkdir(CONFIG,0777);FILE*f=fopen(CONFIG "/settings.tmp","w");saveError=1;if(!f)return;
- for(int i=0;i<NSETTINGS;i++)fprintf(f,"%d ",i==18&&track>=4?0:*options[i]);fprintf(f,"\n");
+ for(int i=0;i<NSETTINGS;i++)fprintf(f,"%d ",i==18&&track>=BUILTINS?0:*options[i]);fprintf(f,"\n");
  fprintf(f,"N%s\n",catName);
- if(track>=4)fprintf(f,"T%s\n",files[track]);
+ if(track>=BUILTINS)fprintf(f,"T%s\n",files[track]);
  for(int i=0;i<ng;i++)if(entries[i].liked)fprintf(f,"%016llx\n",(unsigned long long)entries[i].id);
  for(int i=0;i<nmissing;i++)fprintf(f,"%016llx\n",(unsigned long long)missing[i]);
  for(int i=0;i<npin;i++)fprintf(f,"P%016llx\n",(unsigned long long)pins[i]);
@@ -298,7 +298,7 @@ static void optionsLoad(void){
   else if(line[0]=='J'){if(ncover<1536&&sscanf(line+1,"%llx",&id)==1)covers[ncover++]=id;}
   else if(line[0]=='T'){
    line[strcspn(line,"\r\n")]=0;scanMusic();
-   for(int j=4;j<totalTracks;j++)if(!strcmp(files[j],line+1)){track=j;break;}
+   for(int j=BUILTINS;j<totalTracks;j++)if(!strcmp(files[j],line+1)){track=j;break;}
   }
   else if(line[0]=='M'){if(line[1]>='0'&&line[1]<='2')playMode=line[1]-'0';}
   else if(sscanf(line,"%llx",&id)==1){int i=0;while(i<ng&&entries[i].id!=id)i++;if(i<ng)entries[i].liked=true;else if(nmissing<1536)missing[nmissing++]=id;}
