@@ -79,7 +79,7 @@ static void player(void){
  if(len>0)quadPart(BAR+3,367,513,546,15,clamp(songTime/songLength,0,1));
  if(len)snprintf(b,sizeof b,"%d:%02d / %d:%02d",t/60,t%60,len/60,len%60);else snprintf(b,sizeof b,"%d:%02d",t/60,t%60);
  label(b,541,0,~0u);
- snprintf(b,sizeof b,"%s     %s",musicOn?"Играет":"Пауза",(const char*[]){"По кругу","Повтор трека","Вразброс"}[playMode]);
+ snprintf(b,sizeof b,"%s     %s",musicOn?tr("Играет"):tr("Пауза"),(const char*[]){tr("По кругу"),tr("Повтор трека"),tr("Вразброс")}[playMode]);
  label(b,588,0,rgb(255,234,138));
- keyHints("L / R  Трек    X  Плейлист    Y  Режим    A  Пауза / играть    B  Назад",674);
+ keyHints(tr("L / R  Трек    X  Плейлист    Y  Режим    A  Пауза / играть    B  Назад"),674);
 }

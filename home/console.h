@@ -17,17 +17,17 @@ static void consoleChoose(void){
  launchSystemApp(actions[settingsRow]);
 }
 static void drawConsole(void){
- const char *names[]={"Яркость экрана","Подключение к интернету","Назначение кнопок","Мой профиль","Добавить пользователя","Редактор Mii"};
+ const char *names[]={tr("Яркость экрана"),tr("Подключение к интернету"),tr("Назначение кнопок"),tr("Мой профиль"),tr("Добавить пользователя"),tr("Редактор Mii")};
  for(int i=0;i<6;i++){
   int y=196+66*i,on=settingsRow==i;
   enderFrame(250,y,780,60,2,on);
-  textAt(names[i],279,y+15,menuInk(on));
-  char b[40]="Открыть  >";
+  fitText(names[i],279,y+15,490,false,menuInk(on));
+  char b[80];snprintf(b,sizeof b,"%s",tr("Открыть  >"));
   if(!i){
    if(brightness>=0)snprintf(b,sizeof b,"<  %d%%  >",brightness);
-   else strcpy(b,"Недоступно");
+   else strcpy(b,tr("Недоступно"));
   }
   textAt(b,1000-textWidth(b),y+15,menuAccent());
  }
- keyHints(settingsRow?"L / R  Раздел     A  Открыть     B  Назад":"L / R  Раздел     Влево / вправо  Яркость     B  Назад",652);
+ keyHints(settingsRow?tr("L / R  Раздел     A  Открыть     B  Назад"):tr("L / R  Раздел     Влево / вправо  Яркость     B  Назад"),652);
 }

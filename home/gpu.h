@@ -56,7 +56,7 @@ static U mapPixels[256*64];
 static GLuint skyProgram;
 static GLint skyAngle,skyNight,skyWeather;
 static GLuint image,mesh,indices,program,overlay,stream;
-static GLint uCam,uAngle,uFx,uAnim,uArt,uLight,uWeather,uFilter,uCloudAnim,uCloudPass,uCloudTint;
+static GLint uCam,uAngle,uFx,uAnim,uArt,uLight,uPalette,uFilter,uCloudAnim,uCloudPass,uCloudTint;
 typedef struct {P point;Rect rect;float light,glow,tag,frames;U radiance;} Vertex;
 typedef struct {P point;uint16_t rect[4];uint8_t shade,pad,tag,frames;U radiance;} Compact;
 _Static_assert(sizeof(Compact)==36,"vertex format");
@@ -94,7 +94,7 @@ static const char *skyFS=
 "vec2 ray=uv/max(.15,area.x);"
 "if(extra.x>.25){"
 "vec2 st=mod(floor(ray*230.),vec2(256.,64.));"
-"float star=texture2D(atlas,(vec2(768.5,1984.5)+st)/vec2(1024.,2048.)).r;"
+"float star=texture2D(atlas,(vec2(768.5,1984.5)+st)/vec2(1024.,2560.)).r;"
 "sky+=vec3(star*.78*extra.x);"
 "if(celestial.w<1.){"
 "vec2 m=ray-vec2(-.36+.78*celestial.w,.44-.22*celestial.w);"
@@ -105,7 +105,7 @@ static const char *skyFS=
 "vec2 disk=(ray-celestial.xy)*vec2(1.,-1.);"
 "vec2 q=floor(disk*98.+16.);"
 "if(min(q.x,q.y)>=0.&&max(q.x,q.y)<32.){"
-"vec3 c=texture2D(atlas,(vec2(64.5+32.*celestial.z,1984.5)+q)/vec2(1024.,2048.)).rgb;"
+"vec3 c=texture2D(atlas,(vec2(64.5+32.*celestial.z,1984.5)+q)/vec2(1024.,2560.)).rgb;"
 "sky=all(lessThan(abs(q-15.5),vec2(4.)))?c:sky+c*.55;"
 "}"
 "sky=mix(sky,vec3(.51,.58,.65)*(1.-.75*extra.x),extra.y*.87);"
@@ -118,7 +118,7 @@ static const char *skyFS=
 ;
 static const char *vs=
 "precision highp float;attribute vec3 pos;attribute vec2 tc;attribute vec4 rect;attribute vec4 info;attribute vec4 radiance;"
-"uniform vec3 camera;uniform vec4 angle,fx,anim,art;uniform float night;uniform vec2 weather;uniform vec2 cloudAnim;uniform highp vec2 storm;"
+"uniform vec3 camera;uniform vec4 angle,fx,anim,art;uniform float night;uniform highp vec3 palette[4];uniform vec2 cloudAnim;uniform highp vec2 storm;"
 "varying highp vec2 uv;varying highp vec4 area;varying mediump vec3 light;varying mediump vec3 extra;"
 "void main(){vec3 v=pos;float id=info.z;area=rect;"
 "if(id==fx.x && id>0.0){float s=id==2.?-1.:1.;vec2 pivot=vec2(.5625,-3.9375*s);vec2 h=v.yz-pivot;v.yz=vec2(h.x*fx.y+h.y*fx.z*s,-h.x*fx.z*s+h.y*fx.y)+pivot;}"
@@ -128,34 +128,49 @@ static const char *vs=
 "uv=tc;vec3 p=v-camera;float d=dot(p.xz,-angle.yx);float z=dot(vec2(p.y,d),angle.wz);"
 "gl_Position=vec4((p.x*angle.x-p.z*angle.y)*.99375,(p.y*angle.z-d*angle.w)*1.76666667,z*1.001877-.120113,z);"
 "if(id==6.){light=vec3(info.x/100.);extra=vec3(0.);return;}vec4 l=radiance*2.;float outside=step(v.z,-4.95);"
-"vec3 ambient=mix(vec3(.99,.97,.99),vec3(.31,.41,.62),night);"
-"vec3 sun=mix(vec3(1.,.945,.81),vec3(.2,.35,.55),night);"
-"ambient*=mix(vec3(1.),vec3(.69,.78,.9),weather.x);"
-"sun*=mix(vec3(1.),vec3(1.48,.72,.42),weather.y)*(1.-.88*weather.x);"
-"ambient*=mix(vec3(1.),vec3(1.12,.87,.82),weather.y);"
-"light=l.x*ambient+l.w*sun+l.y*vec3(1.06,.71,.37)+l.z*vec3(1.15,.59,.22)*anim.w;"
-"if(l.x>1.92)light=mix(vec3(1.,1.,.85),vec3(.77,.86,1.35),night)*(1.-.56*weather.x);"
-
+"light=l.x*palette[0]+l.w*palette[1]+l.y*vec3(1.06,.71,.37)+l.z*vec3(1.15,.59,.22)*anim.w;"
+"if(l.x>1.92)light=palette[2];"
 "light+=storm.x*vec3(.32,.38,.56)*(.26+.74*outside);extra=vec3(id==5.?1.:0.,night,outside*smoothstep(12.,44.,-v.z)*.59);}";
 static const char *fs=
 "#extension GL_OES_standard_derivatives : enable\n"
-"precision highp float;varying highp vec2 uv;varying highp vec4 area;varying mediump vec3 light;varying mediump vec3 extra;uniform sampler2D atlas;uniform float soft;uniform highp vec4 celestial;uniform highp vec2 storm;uniform float cloudPass;uniform vec4 cloudTint;"
+"precision highp float;varying highp vec2 uv;varying highp vec4 area;varying mediump vec3 light;varying mediump vec3 extra;uniform sampler2D atlas;uniform float soft;uniform highp vec3 palette[4];uniform highp vec4 celestial;uniform highp vec2 storm;uniform float cloudPass;uniform vec4 cloudTint;"
 "void main(){if(cloudPass>.5){gl_FragColor=vec4(cloudTint.rgb*light+storm.x*.54,1.0);return;}vec2 p=fract(uv)*area.zw;"
 "vec2 width=clamp(fwidth(uv)*area.zw*1.25,vec2(.001),vec2(1.));"
 "vec2 a=fract(p);vec2 b=clamp((a-.5)/width+.5,0.,1.);"
 "vec2 coord=floor(p+.5)+clamp((fract(p+.5)-.5)/width,-.5,.5);"
 "coord=mix(floor(p)+.5,coord,soft);"
-"vec4 c=texture2D(atlas,(area.xy+clamp(coord,vec2(.5),area.zw-.5))/vec2(1024.,2048.));"
+"vec4 c=texture2D(atlas,(area.xy+clamp(coord,vec2(.5),area.zw-.5))/vec2(1024.,2560.));"
 "if(extra.x>.5){vec2 tile=fract(uv);float edge=step(.437, max(abs(tile.x-.5),abs(tile.y-.5)));"
 "vec3 tint=mix(vec3(.61,.86,1.),vec3(.45,.65,.93),extra.y);"
 "gl_FragColor=vec4(mix(tint,c.rgb,.24*c.a),.04+c.a*mix(.45,.22,edge));return;}"
-"if(c.a<.38)discard;vec3 haze=mix(vec3(.78,.89,1.),vec3(.11,.18,.36),extra.y);gl_FragColor=vec4(mix(c.rgb*light,haze,extra.z),1.);}";
+"if(c.a<.38)discard;gl_FragColor=vec4(mix(c.rgb*light,palette[3],extra.z),1.);}";
 static const char *uvs=
 "attribute vec3 pos;attribute vec2 tc;attribute vec4 tint;varying highp vec2 v;varying lowp vec4 c;"
-"void main(){gl_Position=vec4(pos.x/640.-1.,1.-pos.y/360.,pos.z,1.);v=tc/vec2(1024.,2048.);c=tint;}";
+"void main(){gl_Position=vec4(pos.x/640.-1.,1.-pos.y/360.,pos.z,1.);v=tc/vec2(1024.,2560.);c=tint;}";
 static const char *ufs=
 "precision highp float;varying highp vec2 v;varying lowp vec4 c;uniform sampler2D atlas;"
- "void main(){vec4 t=texture2D(atlas,(floor(abs(v)*vec2(1024.,2048.))+.5)/vec2(1024.,2048.));if(v.y<0.&&t.r<.9)discard;t*=c;if(t.a<=0.)discard;gl_FragColor=vec4(t.rgb,t.a);}";
+ "void main(){vec4 t=texture2D(atlas,(floor(abs(v)*vec2(1024.,2560.))+.5)/vec2(1024.,2560.));if(v.y<0.&&t.r<.9)discard;t*=c;if(t.a<=0.)discard;gl_FragColor=vec4(t.rgb,t.a);}";
+// Shared by all terrain and room vertices. Only update when the sky changes.
+static void sceneLighting(float night,float rain,float dusk){
+ static float previousNight=-1,previousRain=-1,previousDusk=-1;
+ if(night==previousNight&&rain==previousRain&&dusk==previousDusk)return;
+ previousNight=night;
+ previousRain=rain;
+ previousDusk=dusk;
+ float direct=1-.88f*rain;
+ float clouds=1-.56f*rain;
+ float palette[4][3]={
+  {(.99f-.68f*night)*(1-.31f*rain)*(1+.12f*dusk),
+   (.97f-.56f*night)*(1-.22f*rain)*(1-.13f*dusk),
+   (.99f-.37f*night)*(1-.10f*rain)*(1-.18f*dusk)},
+  {(1-.80f*night)*(1+.48f*dusk)*direct,
+   (.945f-.595f*night)*(1-.28f*dusk)*direct,
+   (.81f-.26f*night)*(1-.58f*dusk)*direct},
+  {(1-.23f*night)*clouds,(1-.14f*night)*clouds,(.85f+.50f*night)*clouds},
+  {.78f-.67f*night+.27f*dusk,.89f-.71f*night+.04f*dusk,1-.64f*night-.19f*dusk}
+ };
+ glUniform3fv(uPalette,4,&palette[0][0]);
+}
 static GLuint compile(GLenum type,const char *src){
  GLuint s=glCreateShader(type);glShaderSource(s,1,&src,NULL);glCompileShader(s);
  GLint ok=0;glGetShaderiv(s,GL_COMPILE_STATUS,&ok);if(!ok){glGetShaderInfoLog(s,sizeof error,0,error);return 0;}return s;
@@ -185,7 +200,7 @@ static int initGL(void){
  program=linkShaders(vs,fs,0);if(!program)return 0;
  overlay=linkShaders(uvs,ufs,1);if(!overlay)return 0;
  uCam=glGetUniformLocation(program,"camera");uAngle=glGetUniformLocation(program,"angle");uFx=glGetUniformLocation(program,"fx");
- uAnim=glGetUniformLocation(program,"anim");uArt=glGetUniformLocation(program,"art");uWeather=glGetUniformLocation(program,"weather");uLight=glGetUniformLocation(program,"night");uFilter=glGetUniformLocation(program,"soft");
+ uAnim=glGetUniformLocation(program,"anim");uArt=glGetUniformLocation(program,"art");uPalette=glGetUniformLocation(program,"palette[0]");uLight=glGetUniformLocation(program,"night");uFilter=glGetUniformLocation(program,"soft");
  skyProgram=linkShaders(skyVS,skyFS,0);if(!skyProgram)return 0;
  skyAngle=glGetUniformLocation(skyProgram,"angle");
  skyWeather=glGetUniformLocation(skyProgram,"weather");
@@ -205,7 +220,7 @@ static int initGL(void){
  }
  glGenTextures(1,&image);glBindTexture(GL_TEXTURE_2D,image);
  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
- glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,ATLAS,2048,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);glTexSubImage2D(GL_TEXTURE_2D,0,0,0,ATLAS,512,GL_RGBA,GL_UNSIGNED_BYTE,atlas);free(atlas);glTexSubImage2D(GL_TEXTURE_2D,0,0,992,16,16,GL_RGBA,GL_UNSIGNED_BYTE,glass);
+ glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,ATLAS,2560,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);glTexSubImage2D(GL_TEXTURE_2D,0,0,0,ATLAS,512,GL_RGBA,GL_UNSIGNED_BYTE,atlas);free(atlas);glTexSubImage2D(GL_TEXTURE_2D,0,0,992,16,16,GL_RGBA,GL_UNSIGNED_BYTE,glass);
 #ifndef __SWITCH__
  FILE*mf=fopen("worldmap.bin","rb");if(!mf||fread(mapPixels,1,sizeof mapPixels,mf)!=sizeof mapPixels)return 0;fclose(mf);
 #endif
@@ -247,7 +262,12 @@ static int initGL(void){
 }
 static void quad(int id,float x,float y,float w,float h,float z,U tint){
  if(used+6>8192||w<=0||h<=0)return;
- Rect t=id<0?(Rect){.5,.5,0,0}:uv[id];
+ Rect t;
+ if(id>=(int)NIMG+4096){
+  int k=id-NIMG-4096;
+  t=(Rect){k%EXTRA_COLS*20,2048+k/EXTRA_COLS*20,20,20};
+  y+=h/7;w*=20.f/28;h*=20.f/28;
+ }else t=id<0?(Rect){.5,.5,0,0}:uv[id];
  for(int j=0;j<6;j++){int n=(int[]){0,2,1,1,2,3}[j],i=n&1,k=n>>1;
  ui[used++]=(Ui){x+i*w,y+k*h,z,t.x+i*t.w,t.y+k*t.h,tint};}
 }

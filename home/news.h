@@ -95,7 +95,7 @@ static void newsStep(int dir){
  newsScroll=newsLines=0;
 #ifdef __SWITCH__
  if(hosversionBefore(6,0,0)||R_FAILED(newsInitialize(NewsServiceType_Administrator))){
-  newsOpen=0;showNotice("Служба новостей недоступна");return;
+  newsOpen=0;showNotice(tr("Служба новостей недоступна"));return;
  }
  if(!dir){
   newsCount=0;NewsDatabaseService db;
@@ -112,19 +112,19 @@ static void newsStep(int dir){
  if(newsCount){newsIndex=mod(newsIndex+dir,newsCount);readArticle();}
  newsExit();
 #endif
- if(!newsLines)strcpy(newsText[newsLines++],newsCount?"Нет доступного текста статьи":"На консоли нет сохранённых новостей");
+ if(!newsLines)strcpy(newsText[newsLines++],newsCount?tr("Нет доступного текста статьи"):tr("На консоли нет сохранённых новостей"));
 }
 static void openNews(void){
  newsIndex=0;newsOpen=1;newsStep(0);
  if(!newsLines)newsOpen=0;
 }
 static void drawNews(void){
- char title[64]="Новости";
- if(newsCount)snprintf(title,sizeof title,"Новости   %d / %d",newsIndex+1,newsCount);
+ char title[96];snprintf(title,sizeof title,"%s",tr("Новости"));
+ if(newsCount)snprintf(title,sizeof title,tr("Новости   %d / %d"),newsIndex+1,newsCount);
  menuTitle(title,NEWS_ITEM,64);
  enderFrame(160,134,960,446,3,false);
  for(int i=0;i<9&&i+newsScroll<newsLines;i++)
   textAt(newsText[i+newsScroll],196,162+44*i,i+newsScroll?~0u:menuInk(true));
  if(newsLines>9)rectangle(1094,163+350*newsScroll/(newsLines-9),6,34,menuAccent());
- keyHints("L / R  Статья     Вверх / вниз  Прокрутка     B  Назад",650);
+ keyHints(tr("L / R  Статья     Вверх / вниз  Прокрутка     B  Назад"),650);
 }

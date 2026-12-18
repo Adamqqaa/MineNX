@@ -14,7 +14,7 @@ static void cardBadge(Entry*e,int x,int y,int size){
 }
 static void applyCard(CardState c){
  if(!c.valid)return;
- if(gameCard.valid&&gameCard.present!=c.present)toast(c.present?"Картридж вставлен":"Картридж извлечён",CHEST_ITEM);
+ if(gameCard.valid&&gameCard.present!=c.present)toast(c.present?tr("Картридж вставлен"):tr("Картридж извлечён"),CHEST_ITEM);
  if(c.present&&!c.n&&gameCard.present&&gameCard.n)return;
  int changed=gameCard.n!=c.n||memcmp(c.ids,gameCard.ids,sizeof c.ids);
  gameCard=c;
@@ -49,10 +49,10 @@ static void drawLock(void){
   x+=6*widths[i];
  }
  textAt(today,66,568,menuAccent());
- textAt("Нажмите любую кнопку",66,643,rgba(226+28*sinf(seconds*3),255,255,255));
+ textAt(tr("Нажмите любую кнопку"),66,643,rgba(226+28*sinf(seconds*3),255,255,255));
  if(sysStatus.batteryOk){
   char b[40];int pct=clamp(sysStatus.battery,0,100);
-  snprintf(b,sizeof b,sysStatus.charging?"Зарядка  %d%%":"%d%%",pct);
+  snprintf(b,sizeof b,sysStatus.charging?tr("Зарядка  %d%%"):"%d%%",pct);
   textAt(b,1214-textWidth(b),617,pct<=15&&!sysStatus.charging?rgb(255,114,100):~0u);
   sprite(BAR+2,1032,656,182,6);
   if(pct)quadPart(BAR+3,1032,656,182,6,pct/100.f);
@@ -76,7 +76,7 @@ static void playerTick(float dt){
 #ifdef __SWITCH__
  if(audioPaused||!music)return;
  if(!Mix_PlayingMusic()){
-  if(songTime<.12f){musicOn=0;showNotice("Ошибка воспроизведения");return;}
+  if(songTime<.12f){musicOn=0;showNotice(tr("Ошибка воспроизведения"));return;}
   songChange(0,0);return;
  }
 #endif
@@ -86,19 +86,19 @@ static void drawQuick(void){
  rectangle(0,0,1280,720,rgba(105,0,0,0));
  enderFrame(736,42,509,636,4,false);
  sprite(PEARL_ITEM,759,72,32,32);
- textAt("Быстрое меню",804,74,~0u);
+ textAt(tr("Быстрое меню"),804,74,~0u);
  if(sysStatus.batteryOk){char pct[16];snprintf(pct,sizeof pct,"%d%%",sysStatus.battery);textAt(pct,1204-textWidth(pct),74,rgb(160,255,109));}
- const char*names[]={"Яркость","Звук MineNX","Музыка","Контроллеры","Альбом","Настройки","Спящий режим","Блокировка"};
+ const char*names[]={tr("Яркость"),tr("Звук MineNX"),tr("Музыка"),tr("Контроллеры"),tr("Альбом"),tr("Настройки"),tr("Спящий режим"),tr("Блокировка")};
  int icons[]={CLOCK_ICON,DISCIMG+1,DISCIMG+2,SWORD_ITEM,PAINTING_ITEM,TABLE_ITEM,BED_ITEM,ENDER_ITEM};
  for(int i=0;i<8;i++){
   int y=125+60*i;enderFrame(758,y,466,54,2,row==i);
-  sprite(icons[i],772,y+7,40,40);textAt(names[i],832,y+12,menuInk(row==i));
+  sprite(icons[i],772,y+7,40,40);fitText(names[i],832,y+12,i<3?262:360,false,menuInk(row==i));
   char b[20]="";if(i==1||(!i&&brightness>=0))snprintf(b,sizeof b,"%d%%",i?soundVolume:brightness);
   if(!i&&brightness<0)strcpy(b,"--");
-  if(i==2)strcpy(b,musicOn?"Вкл.":"Выкл.");
+  if(i==2)strcpy(b,musicOn?tr("Вкл."):tr("Выкл."));
   textAt(b,1204-textWidth(b),y+12,menuAccent());
  }
- layoutHints("A  Выбрать     B  Назад",780,620,true);
+ layoutHints(tr("A  Выбрать     B  Назад"),780,620,true);
  if(noticeTime>0)label(notice,680,1,~0u);
 }
 static void contextField(int line,const char *key,const char *value){
@@ -116,28 +116,28 @@ static void drawContext(void){
  visibleCover=(LaunchOrigin){e,240,287,192};
  enderSlot(144,191,192,true);
  int slot=slotOf(e);sprite(slot<0?CHEST_ITEM:(int)NIMG+256+slot,144,191,192,192);
- const char*src=cardContains(&gameCard,e->id)?"Карта вставлена":e->card?"Игра с картриджа":e->storage==5?"microSD":e->storage==4?"Память консоли":e->storage==2?"Картридж":"Источник неизвестен";
- contextField(0,"Источник",src);
- contextField(1,"Версия",*e->version?e->version:"--");
- if(e->bytes)snprintf(b,sizeof b,"%.2f ГиБ",(double)e->bytes/1073741824.);
- contextField(2,"Данные",e->bytes?b:"--");
- if(e->history)snprintf(b,sizeof b,"%llu ч %02llu мин",(unsigned long long)(e->minutes/60),(unsigned long long)(e->minutes%60));
- contextField(3,"Время игры",e->history?b:"--");
- contextField(4,"Последний запуск",*e->lastDate?e->lastDate:"--");
+ const char*src=cardContains(&gameCard,e->id)?tr("Карта вставлена"):e->card?tr("Игра с картриджа"):e->storage==5?"microSD":e->storage==4?tr("Память консоли"):e->storage==2?tr("Картридж"):tr("Источник неизвестен");
+ contextField(0,tr("Источник"),src);
+ contextField(1,tr("Версия"),*e->version?e->version:"--");
+ if(e->bytes)snprintf(b,sizeof b,tr("%.2f ГиБ"),(double)e->bytes/1073741824.);
+ contextField(2,tr("Данные"),e->bytes?b:"--");
+ if(e->history)snprintf(b,sizeof b,tr("%llu ч %02llu мин"),(unsigned long long)(e->minutes/60),(unsigned long long)(e->minutes%60));
+ contextField(3,tr("Время игры"),e->history?b:"--");
+ contextField(4,tr("Последний запуск"),*e->lastDate?e->lastDate:"--");
  snprintf(b,sizeof b,"%016llX",(unsigned long long)e->id);
  textAt(b,240-textWidth(b)/2,433,menuAccent());
- const char*opts[]={"Запустить",e->liked?"Из избранного":"В избранное",e->pinned?"Открепить":"Закрепить",e->custom?"Снять обложку":"Обложка SD"};
+ const char*opts[]={tr("Запустить"),e->liked?tr("Из избранного"):tr("В избранное"),e->pinned?tr("Открепить"):tr("Закрепить"),e->custom?tr("Снять обложку"):tr("Обложка SD")};
  for(int i=0;i<4;i++)menuButton(68+i*287,514,280,58,opts[i],row==i);
- keyHints("Влево / вправо  Выбор    A  Подтвердить    B  Назад",643);
+ keyHints(tr("Влево / вправо  Выбор    A  Подтвердить    B  Назад"),643);
 }
 static void quickAdjust(int step){
  if(row==1){soundVolume=clamp(soundVolume+5*step,0,100);dirty=1;audioApply();}
 #ifdef __SWITCH__
  if(row==0){
-  if(brightness<0){showNotice("Яркость недоступна");return;}
+  if(brightness<0){showNotice(tr("Яркость недоступна"));return;}
   int next=clamp(brightness+step*5,5,100);
   if(R_SUCCEEDED(lblSetCurrentBrightnessSetting(next*.01f))&&R_SUCCEEDED(lblApplyCurrentBrightnessSettingToBacklight()))brightness=next;
-  else showNotice("Не удалось изменить яркость");
+  else showNotice(tr("Не удалось изменить яркость"));
  }
 #endif
  if(row==2)songChange(step,0);
@@ -156,12 +156,12 @@ static void chooseContext(void){
  if(row==1){e->liked^=1;dirty=1;rebuild(1);if(filtered)contextEntry=NULL;}
  if(row==2){flipId(pins,&npin,e->id);e->pinned=hasId(pins,npin,e->id);dirty=1;rebuild(1);}
  if(row==3){
-  if(pendingIcon==e){showNotice("Дождитесь загрузки обложки");return;}
+  if(pendingIcon==e){showNotice(tr("Дождитесь загрузки обложки"));return;}
   if(!e->custom){
    char path[128];snprintf(path,sizeof path,CONFIG "/covers/%016llX.jpg",(unsigned long long)e->id);
    FILE*f=fopen(path,"rb");if(!f){showNotice(path);return;}int a=fgetc(f),b=fgetc(f);fseek(f,0,SEEK_END);long size=ftell(f);fclose(f);
-   if(size>sizeof jpeg){showNotice("JPEG до 512 КиБ");return;}
-   if(a!=255||b!=216){showNotice("Нужен файл JPEG");return;}
+   if(size>sizeof jpeg){showNotice(tr("JPEG до 512 КиБ"));return;}
+   if(a!=255||b!=216){showNotice(tr("Нужен файл JPEG"));return;}
   }
   flipId(covers,&ncover,e->id);e->custom=hasId(covers,ncover,e->id);dirty=1;
   int slot=slotOf(e);if(slot>=0)slots[slot]=NULL;e->loaded=false;

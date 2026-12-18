@@ -38,10 +38,10 @@ static int setCatName(const char*s){
  }
  strcpy(catName,s);return 1;
 }
-#define NSETTINGS 27
-static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0};
-static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction};
-static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота"};
+#define NSETTINGS 28
+static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13};
+static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice};
+static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык"};
 #include "cardstate.h"
 static Entry*contextEntry;
 #include "gridlogic.h"
@@ -50,7 +50,25 @@ static U scaled[160*160];
 static int letter(const char **s){
  const unsigned char *p=(const unsigned char*)*s;int c=*p++;
  if(c>=192){int n=c<224?1:c<240?2:3;c&=127>>(n+1);while(n--&&(*p&192)==128)c=c*64+(*p++&63);}
- *s=(const char*)p;return c>=32&&c<127?c-32:c>=1024&&c<=1151?95+c-1024:31;
+ *s=(const char*)p;return c>=32&&c<127?c-32:c>=1024&&c<=1151?95+c-1024:unicodeLetter(c);
+}
+static int glyphWidth(int i){return i<256?widths[i]:extraFont[i-256].width+2;}
+static int glyphImage(int i){return i<256?NIMG+i:NIMG+4096+i-256;}
+static void uploadExtraFont(void){
+ _Static_assert(EXTRA_COUNT<=EXTRA_COLS*25,"font atlas capacity");
+ static U strip[1024*20];
+ for(int base=0;base<EXTRA_COUNT;base+=EXTRA_COLS){
+  memset(strip,0,sizeof strip);
+  for(int i=base;i<base+EXTRA_COLS&&i<EXTRA_COUNT;i++){
+   unsigned width=extraFont[i].width;
+   for(int y=0;y<16;y++)for(unsigned x=0;x<width;x++){
+    if(!(extraFont[i].rows[y]&(1u<<(width-1-x))))continue;
+    int pos=(y+2)*1024+(i-base)*20+x;
+    strip[pos]=~0u;strip[pos+1025]=0xff352b32;
+   }
+  }
+  glTexSubImage2D(GL_TEXTURE_2D,0,0,2048+base/EXTRA_COLS*20,1024,20,GL_RGBA,GL_UNSIGNED_BYTE,strip);
+ }
 }
 static int menusReady;
 static void panel(int u,int sw,int sh,int b,int scale,int x,int y,int w,int h){
@@ -66,16 +84,25 @@ static void tipAt(int x,int y,int w,int h){
 }
 static void tip(int w,int y,int h){tipAt(640-w/2,y,w,h);}
 static int textWidth(const char*s){
- int w=0;while(*s){int i=letter(&s);w+=widths[i];}
+ int w=0;while(*s){int i=letter(&s);w+=glyphWidth(i);}
  return w;
 }
 static void textAt(const char*s,int x,int y,U color){
- while(*s){int i=letter(&s);quad(NIMG+i,x,y,FONT,FONT,-1,color);x+=widths[i];}
+ while(*s){int i=letter(&s);quad(glyphImage(i),x,y,FONT,FONT,-1,color);x+=glyphWidth(i);}
+}
+// Keep localized labels inside their column without breaking UTF-8 sequences.
+static void fitText(const char *s,int left,int y,int width,bool center,U color){
+ int length=textWidth(s);
+ float scale=length>width?(float)width/length:1.f;
+ int x=left+(center?(width-(int)(length*scale))/2:0);
+ int first=used;
+ textAt(s,x,y,color);
+ if(scale<1)for(int i=first;i<used;i++)ui[i].x=x+(ui[i].x-x)*scale;
 }
 static void label(const char*s,int y,int box,U color){
- int ids[106],n=0,w=0;while(*s&&n<100&&w<1080){int i=letter(&s);ids[n++]=i;w+=widths[i];}
+ int ids[106],n=0,w=0;while(*s&&n<100&&w<1080){int i=letter(&s);ids[n++]=i;w+=glyphWidth(i);}
  if(*s)for(int j=0;j<3;j++){ids[n++]=14;w+=widths[14];}
- int x=640-w/2;if(box)tip(w,y,FONT);for(int j=0;j<n;j++){quad(NIMG+ids[j],x,y,FONT,FONT,-1,color);x+=widths[ids[j]];}
+ int x=640-w/2;if(box)tip(w,y,FONT);for(int j=0;j<n;j++){quad(glyphImage(ids[j]),x,y,FONT,FONT,-1,color);x+=glyphWidth(ids[j]);}
 }
 static void line(const char*s,int y){label(s,y,1,~0u);}
 static int level=-1,doneHB,doneGames;
@@ -258,6 +285,7 @@ __attribute__((noinline)) static void library(void){
 #endif
  glTexSubImage2D(GL_TEXTURE_2D,0,0,512,1008,224,GL_RGBA,GL_UNSIGNED_BYTE,glyphs);
  glTexSubImage2D(GL_TEXTURE_2D,0,16,984,1008,40,GL_RGBA,GL_UNSIGNED_BYTE,glyphs+1008*224);
+ uploadExtraFont();
  menusReady=1;
  for(int i=0;i<256;i++)uv[NIMG+i]=(Rect){i%36*28,512+i/36*28,28,28};
  for(int i=0;i<CACHE_SIZE;i++)uv[NIMG+256+i]=(Rect){i%6*160,1024+i/6*160,160,160};

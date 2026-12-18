@@ -11,7 +11,7 @@ static void closeMap(int commit){
 #ifdef __SWITCH__
   if(!trace)save();
 #endif
-  toast(places[region],WOOD_ITEM);
+  toast(tr(places[region]),WOOD_ITEM);
  }else audioSfx(SFX_PAGE);
 }
 static void mapStep(int d){
@@ -19,7 +19,7 @@ static void mapStep(int d){
 }
 static void travelMenu(void){
  rectangle(0,0,1280,720,rgba(184,10,8,10));
- label("Карта мира",76,1,rgb(255,235,156));
+ label(tr("Карта мира"),76,1,rgb(255,235,156));
  rectangle(118,172,1044,276,rgb(45,27,14));
  for(int i=0;i<MAP_TILES;i++){
   sprite(MAP_FIRST+i,128+i*256,182,256,256);
@@ -28,13 +28,13 @@ static void travelMenu(void){
   int x=304+336*i;
   if(i==region){rectangle(x-6,329,12,12,rgb(31,38,34));rectangle(x-4,331,8,8,rgb(132,255,115));}
   panel(i==destination?200:0,200,20,3,2,x-144,469,288,57);
-  textAt(places[i],x-textWidth(places[i])/2,483,i==destination?rgb(255,248,151):~0u);
+  textAt(tr(places[i]),x-textWidth(tr(places[i]))/2,483,i==destination?rgb(255,248,151):~0u);
  }
  int x=304+336*pinX,y=262+4*sinf(seconds*4);
  for(int j=0;j<5;j++)rectangle(x-18+j*4,y+j*4,36-j*8,4,rgb(56,31,18));
  for(int j=0;j<3;j++)rectangle(x-10+j*4,y+4+j*4,20-j*8,4,rgb(255,227,54));
- char b[100];snprintf(b,sizeof b,"Вы здесь   %s",places[region]);label(b,558,0,rgb(159,242,127));
- keyHints("L / R  Локация     A  Перейти     B  Назад",645);
+ char b[100];snprintf(b,sizeof b,tr("Вы здесь   %s"),tr(places[region]));label(b,558,0,rgb(159,242,127));
+ keyHints(tr("L / R  Локация     A  Перейти     B  Назад"),645);
 }
 static int lookingAtMap(void){
  if(autoAim||opened||fabsf(yaw)<2.56f)return 0;
@@ -58,12 +58,12 @@ static void petLabel(void){
 }
 static void renameCat(void){
 #ifdef __SWITCH__
- SwkbdConfig cfg;if(R_FAILED(swkbdCreate(&cfg,0))){showNotice("Клавиатура недоступна");return;}
- swkbdConfigMakePresetDefault(&cfg);swkbdConfigSetGuideText(&cfg,"Имя кота • пустое поле скрывает имя");
+ SwkbdConfig cfg;if(R_FAILED(swkbdCreate(&cfg,0))){showNotice(tr("Клавиатура недоступна"));return;}
+ swkbdConfigMakePresetDefault(&cfg);swkbdConfigSetGuideText(&cfg,tr("Имя кота • пустое поле скрывает имя"));
  swkbdConfigSetInitialText(&cfg,catName);swkbdConfigSetStringLenMax(&cfg,16);
  char name[80]={0};audioPause();Result rc=swkbdShow(&cfg,name,sizeof name);swkbdClose(&cfg);audioResume();
  if(R_FAILED(rc))return;
- if(!setCatName(name)){showNotice("Используйте кириллицу, латиницу или цифры");return;}
+ if(!setCatName(name)){showNotice(tr("Используйте кириллицу, латиницу или цифры"));return;}
  dirty=1;clearNotice();audioSfx(SFX_ORB);
 #endif
 }

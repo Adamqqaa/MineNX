@@ -58,7 +58,7 @@ static void selectMusic(void){
   else{for(int i=0;i<track-4;i++)src+=bytes[i];size=bytes[track-4];}
   next=Mix_LoadMUS_RW(SDL_RWFromConstMem(src,size),1);
  }
- if(!next){track=playingIndex<0?0:playingIndex;showNotice("Не удалось загрузить музыку");return;}
+ if(!next){track=playingIndex<0?0:playingIndex;showNotice(tr("Не удалось загрузить музыку"));return;}
  if(music){Mix_HaltMusic();Mix_FreeMusic(music);}
  music=next;playingIndex=track;songLength=duration(track);songTime=0;
 }

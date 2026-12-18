@@ -5,9 +5,9 @@ static const char*woods[]={"Вишня","Дуб","Берёза","Ель","Тём
 static const char*artNames[]={"Пейзаж","Ацтек","Албан"};
 
 static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир","Консоль"};
-static const int tabKeys[5][6]={{0,1,2,9},{3,4,12,11,24,25},{6,7,8,10},{13,14,15,16,17,18},{19,20,21,22,23,26}};
+static const int tabKeys[5][6]={{0,1,2,9,27},{3,4,12,11,24,25},{6,7,8,10},{13,14,15,16,17,18},{19,20,21,22,23,26}};
 static int settingsPage,settingsRow,bookPage;
-static int rowCount(void){return (settingsPage==1||settingsPage>=3)?6:4;}
+static int rowCount(void){if(!settingsPage)return 5;return (settingsPage==1||settingsPage>=3)?6:4;}
 static int rowOption(void){return settingsPage==5?-1:tabKeys[settingsPage][settingsRow];}
 static const char *timesOfDay[]={"День","Ночь","Часы Switch"};
 static const char *skies[]={"Ясно","Дождь","Переменная","Гроза"};
@@ -32,8 +32,8 @@ static void toastDraw(bool quickMenu){
  int pos=x+86;
  while(*s){
   int i=letter(&s);
-  if(textSize>width-100&&pos+widths[i]+textWidth("...")>x+width-14){textAt("...",pos,55,~0u);break;}
-  sprite(NIMG+i,pos,55,FONT,FONT);pos+=widths[i];
+  if(textSize>width-100&&pos+glyphWidth(i)+textWidth("...")>x+width-14){textAt("...",pos,55,~0u);break;}
+  sprite(glyphImage(i),pos,55,FONT,FONT);pos+=glyphWidth(i);
  }
 }
 static void putImage(int id,int x,int y,int w,int h,const void*p){
@@ -73,7 +73,7 @@ static void featuresInit(void){
 static void loadProfile(void){
 #ifdef __SWITCH__
  if(!accountStarted)return;
- avatar=0;snprintf(nickname,sizeof nickname,"Профиль недоступен");
+ avatar=0;snprintf(nickname,sizeof nickname,"%s",tr("Профиль недоступен"));
  AccountUid uid=selectedAccount;
  if(!accountUidIsValid(&uid)&&R_FAILED(accountGetLastOpenedUser(&uid)))return;
  AccountProfile profile;AccountProfileBase base;AccountUserData data;
@@ -114,32 +114,32 @@ static void showBook(void){
   rectangle(edge+2,94,3,470,rgba(110,154,109,66));
  }
  if(pageTurn<.36f){
- bookLine((const char*[]){"Профиль","Консоль","Статистика игр","О MineNX"}[bookPage],124);
+ bookLine((const char*[]){tr("Профиль"),tr("Консоль"),tr("Статистика игр"),tr("О MineNX")}[bookPage],124);
  if(!bookPage){
   sprite(avatar?FACEIMG:PLAYER_ITEM,576,211,128,128);bookLine(nickname,378);
   bookLine("Nintendo Switch",437);
  }else if(bookPage==1){
   bookLine(sysStatus.clock,210);
-  if(sysStatus.batteryOk)snprintf(b,sizeof b,"Заряд   %d%%",sysStatus.battery);else strcpy(b,"Заряд неизвестен");
-  bookLine(b,274);bookLine(sysStatus.charging?"Подключено питание":"",325);
+  if(sysStatus.batteryOk)snprintf(b,sizeof b,tr("Заряд   %d%%"),sysStatus.battery);else strcpy(b,tr("Заряд неизвестен"));
+  bookLine(b,274);bookLine(sysStatus.charging?tr("Подключено питание"):"",325);
   bookLine("Nintendo Switch",380);
-  bookLine(appMode()?"Полный режим":"Режим апплета",442);
+  bookLine(appMode()?tr("Полный режим"):tr("Режим апплета"),442);
  }else if(bookPage==2){
   int liked=0,played=0;uint64_t mins=0;
   for(int j=0;j<ng;j++){liked+=entries[j].liked;played+=entries[j].minutes>0;mins+=entries[j].minutes;}
-  snprintf(b,sizeof b,"Установлено   %d",ng);bookLine(b,202);
-  snprintf(b,sizeof b,"Избранное   %d",liked);bookLine(b,256);
-  if(!doneGames||metadataCount<ng)snprintf(b,sizeof b,"Загрузка   %d / %d",metadataCount,ng);
-  else if(!hasHistory)strcpy(b,"Нет данных о времени");
-  else snprintf(b,sizeof b,"%llu ч %llu мин",(unsigned long long)(mins/60),(unsigned long long)(mins%60));
-  bookLine(b,330);if(hasHistory){snprintf(b,sizeof b,"Играли в   %d",played);bookLine(b,394);}
-  bookLine("Все пользователи",456);
+  snprintf(b,sizeof b,tr("Установлено   %d"),ng);bookLine(b,202);
+  snprintf(b,sizeof b,tr("Избранное   %d"),liked);bookLine(b,256);
+  if(!doneGames||metadataCount<ng)snprintf(b,sizeof b,tr("Загрузка   %d / %d"),metadataCount,ng);
+  else if(!hasHistory)strcpy(b,tr("Нет данных о времени"));
+  else snprintf(b,sizeof b,tr("%llu ч %llu мин"),(unsigned long long)(mins/60),(unsigned long long)(mins%60));
+  bookLine(b,330);if(hasHistory){snprintf(b,sizeof b,tr("Играли в   %d"),played);bookLine(b,394);}
+  bookLine(tr("Все пользователи"),456);
  }else{
   bookLine("MineNX " MINENX_VERSION,222);bookLine("Homebrew",285);bookLine("1280 x 720",346);bookLine("Java Edition",410);
  }
  snprintf(b,sizeof b,"%d / 4",bookPage+1);bookLine(b,525);
  }
- keyHints("L / R  Листать     B  Назад",660);
+ keyHints(tr("L / R  Листать     B  Назад"),660);
 }
 static void changeSetting(int step){
  if(setting<0)return;
@@ -154,14 +154,15 @@ static void changeSetting(int step){
 static const char*choice(int i,char*b){
  int v=*options[i];
  switch(i){
- case 19:return places[v];case 20:return plants[v];case 21:return v==2?"Свой скин":v?"Стив":"Нет";case 23:return skinBusy?"Загрузка": "A  Ввести";
- case 0:return timesOfDay[v];case 9:return skies[v];
- case 11:return v?"Сетка":"Карусель";
- case 13:case 14:return colors[v];case 15:return cats[v];case 16:return woods[v];
- case 17:return artNames[v];case 18:return v>=BUILTINS?"SD":tracks[v];
- case 26:return *catName?catName:"A  Ввести";
+ case 27:return v?languageNames[v-1]:tr("Системный");
+ case 19:return tr(places[v]);case 20:return tr(plants[v]);case 21:return v==2?tr("Свой скин"):v?tr("Стив"):tr("Нет");case 23:return skinBusy?tr("Загрузка"): tr("A  Ввести");
+ case 0:return tr(timesOfDay[v]);case 9:return tr(skies[v]);
+ case 11:return v?tr("Сетка"):tr("Карусель");
+ case 13:case 14:return tr(colors[v]);case 15:return tr(cats[v]);case 16:return tr(woods[v]);
+ case 17:return tr(artNames[v]);case 18:return v>=BUILTINS?"SD":tracks[v];
+ case 26:return *catName?catName:tr("A  Ввести");
  case 24:case 25:case 8:case 10:case 12:snprintf(b,24,"%d%%",v);return b;
- default:return v?"Вкл.":"Выкл.";
+ default:return v?tr("Вкл."):tr("Выкл.");
  }
 }
 #ifdef MINENX_HOME
@@ -171,19 +172,19 @@ static void drawConsole(void);
 #define TAB_COUNT 5
 #endif
 static void drawSettings(void){
- menuTitle("Настройки",TABLE_ITEM,42);
+ menuTitle(tr("Настройки"),TABLE_ITEM,42);
  const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM,BOX_ITEM};
  int tabWidth=TAB_COUNT==6?198:220,left=640-tabWidth*TAB_COUNT/2;
  enderFrame(left,105,tabWidth*TAB_COUNT,68,2,false);
  for(int k=0;k<TAB_COUNT;k++){
   int x=left+tabWidth*k;int active=k==settingsPage;
-  int start=x+(tabWidth-textWidth(settingTabs[k])-47)/2;
+  int start=x+(tabWidth-clamp(textWidth(tr(settingTabs[k])),0,tabWidth-65)-47)/2;
   if(active){
    rectangle(x+6,111,tabWidth-12,56,rgb(42,28,57));
    rectangle(x+6,163,tabWidth-12,4,rgb(177,103,229));
   }
   sprite(icons[k],start,120,36,36);
-  textAt(settingTabs[k],start+47,124,active?menuInk(true):menuAccent());
+  fitText(tr(settingTabs[k]),start+47,124,tabWidth-65,false,active?menuInk(true):menuAccent());
  }
 #ifdef MINENX_HOME
  if(settingsPage==5){drawConsole();return;}
@@ -207,14 +208,14 @@ static void drawSettings(void){
 
    sprite(icon,270,y+12,36,36);
   }
-  textAt(keys[i],settingsPage==3?324:279,y+15,menuInk(on));
+  fitText(tr(keys[i]),settingsPage==3?324:279,y+15,slider?355:390,false,menuInk(on));
   if(slider)textAt(val,1010-textWidth(val),y+15,menuAccent());
   else{
-   textAt(val,i==26?1010-textWidth(val):866-textWidth(val)/2,y+15,menuAccent());
+   fitText(val,754,y+15,220,true,menuAccent());
    if(on&&i!=23&&i!=26){textAt("<",731,y+15,rgb(255,255,160));textAt(">",984,y+15,rgb(255,255,160));}
   }
  }
- keyHints(saveError?"Ошибка записи на SD":settingsPage==4?"Y  Удерживать для просмотра     A  Выбрать     B  Сохранить":"L / R  Раздел      Вверх / вниз  Выбор      Влево / вправо  Изменить      B  Сохранить",652);
+ keyHints(saveError?tr("Ошибка записи на SD"):settingsPage==4?tr("Y  Удерживать для просмотра     A  Выбрать     B  Сохранить"):tr("L / R  Раздел      Вверх / вниз  Выбор      Влево / вправо  Изменить      B  Сохранить"),652);
 }
 // Use the position from the last rendered frame, including mid-scroll selections.
 typedef struct {Entry *entry;int x,y,size;} LaunchOrigin;

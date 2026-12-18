@@ -24,8 +24,8 @@ static int layoutHints(const char *s,int x,int y,bool paint){
   }else{
    while(*s&&*s!=' '){
     int i=letter(&s);
-    if(paint)sprite(NIMG+i,x,y,FONT,FONT);
-    x+=widths[i];
+    if(paint)sprite(glyphImage(i),x,y,FONT,FONT);
+    x+=glyphWidth(i);
    }
   }
  }
@@ -33,7 +33,13 @@ static int layoutHints(const char *s,int x,int y,bool paint){
 }
 static void hintStrip(const char *s,int y){
  int w=layoutHints(s,0,y,false);
- if(w>1230){label(s,y,0,~0u);return;}
+ if(w>1230){
+  int first=used;
+  rectangle(12,y-13,1256,52,rgba(224,10,19,24));
+  layoutHints(s,0,y,true);
+  for(int i=first;i<used;i++)ui[i].x=25+ui[i].x*1230.f/w;
+  return;
+ }
  int x=640-w/2;
  rectangle(x-18,y-13,w+36,52,rgba(224,10,19,24));
  rectangle(x-18,y+39,w+36,2,rgb(63,113,104));

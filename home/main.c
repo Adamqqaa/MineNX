@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.18"
+#define MINENX_VERSION "0.23.19"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -60,6 +60,7 @@ static int roomSlot(int object){
  return 0;
 }
 static void aim(int i){sel=mod(i,9);autoAim=true;goalY=yAngle(sel);goalP=pAngle(sel);}
+#include "locale_ui.h"
 #include "gpu.h"
 
 static float rain,clockDark;
@@ -80,7 +81,7 @@ static int defaultGrid,sensitivity=100,bedColor,boxColor=8,catStyle,wood,track;
 static int locked,wakeRequest;static char today[64]="";
 static void lockDate(int day,int month,int year){
  static const char *months[]={"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
- if(month>=1&&month<=12)snprintf(today,sizeof today,"%d %s %d",day,months[month-1],year);
+ if(month>=1&&month<=12)snprintf(today,sizeof today,"%d %s %d",day,tr(months[month-1]),year);
 }
 #include "audio.h"
 #include "library.h"
@@ -120,9 +121,9 @@ static void launchGameId(uint64_t id){
  if(suspended==id&&id){homeCommand(2,0);return;}
  NsApplicationView view;
  if(nsOK&&R_SUCCEEDED(nsGetApplicationView(&view,&id,1))&&view.application_id==id&&(view.flags&64)&&!(view.flags&128)&&!(view.flags&256)){
-  showNotice("Вставьте картридж с игрой");return;
+  showNotice(tr("Вставьте картридж с игрой"));return;
  }
- if(!id){showNotice("У этой игры нет идентификатора");return;}
+ if(!id){showNotice(tr("У этой игры нет идентификатора"));return;}
  if(suspended){promptClose(id);return;}
  if(!trace)save();
  homeCommand(1,id);
@@ -130,15 +131,15 @@ static void launchGameId(uint64_t id){
 extern bool prepareHomebrew(void);
 static void launchNro(const char*path){
  (void)path;
- if(suspended){showNotice("Сначала завершите текущую игру");return;}
- if(!prepareHomebrew()){showNotice("Проверьте hbmenu.nro и atmosphere/hbl.nsp");return;}
+ if(suspended){showNotice(tr("Сначала завершите текущую игру"));return;}
+ if(!prepareHomebrew()){showNotice(tr("Проверьте hbmenu.nro и atmosphere/hbl.nsp"));return;}
  // PersonaNX consumes this marker if no host starts. Never fall back to Album.
  const char *flag="sdmc:/config/CardsNX/homebrew_application_only";
  FILE *f=fopen(flag,"wb");
- if(!f){showNotice("Не удалось включить режим приложения");return;}
+ if(!f){showNotice(tr("Не удалось включить режим приложения"));return;}
  if(fclose(f)!=0){
   remove(flag);
-  showNotice("Ошибка записи на microSD");return;
+  showNotice(tr("Ошибка записи на microSD"));return;
  }
  if(!homeCommand(19,0))remove(flag);
 }
@@ -169,7 +170,7 @@ static void launchSystemApp(int idx){
  case 1:case 7:case 8:
   if(!accountUidIsValid(&selectedAccount))selectedAccount=pickAccount();
   if(accountUidIsValid(&selectedAccount))homeCommand(idx==1?17:idx==7?18:14,idx==7?FriendsLaArgType_ShowFriendList:0);
-  else showNotice("Сначала выберите пользователя");
+  else showNotice(tr("Сначала выберите пользователя"));
   break;
  case 9:homeCommand(13,0);break;
  case 10:homeCommand(15,0);break;
@@ -181,11 +182,11 @@ static void launchSystemApp(int idx){
  case 6:{
   PselUserSelectionSettings settings={0};AccountUid uid={0};
   Result rc=pselShowUserSelector(&uid,&settings);
-  if(R_SUCCEEDED(rc)&&accountUidIsValid(&uid)){selectedAccount=uid;showNotice("Пользователь выбран");}
-  else if(R_FAILED(rc))launchError("Выбор пользователя",rc);
+  if(R_SUCCEEDED(rc)&&accountUidIsValid(&uid)){selectedAccount=uid;showNotice(tr("Пользователь выбран"));}
+  else if(R_FAILED(rc))launchError(tr("Выбор пользователя"),rc);
   break;
  }
- default:showNotice("Раздел недоступен в MineNX HOME");break;
+ default:showNotice(tr("Раздел недоступен в MineNX HOME"));break;
  }
 }
 static void launchPower(int idx){homeCommand(idx==0?20:idx==1?22:21,0);}
@@ -194,10 +195,10 @@ static void launchPower(int idx){homeCommand(idx==0?20:idx==1?22:21,0);}
 static int appMode(void){return 0;}
 static void accountsStart(void){}
 static void accountsStop(void){}
-static void launchGameId(uint64_t id){(void)id;showNotice("Запуск игр доступен только на Switch");}
-static void launchNro(const char*path){(void)path;showNotice("Запуск NRO доступен только на Switch");}
-static void launchSystemApp(int idx){(void)idx;showNotice("Системные приложения доступны только на Switch");}
-static void launchPower(int idx){(void)idx;showNotice("Питание доступно только на Switch");}
+static void launchGameId(uint64_t id){(void)id;showNotice(tr("Запуск игр доступен только на Switch"));}
+static void launchNro(const char*path){(void)path;showNotice(tr("Запуск NRO доступен только на Switch"));}
+static void launchSystemApp(int idx){(void)idx;showNotice(tr("Системные приложения доступны только на Switch"));}
+static void launchPower(int idx){(void)idx;showNotice(tr("Питание доступно только на Switch"));}
 #endif
 
 typedef struct {int batteryOk,battery,charging;char clock[8];} SystemStatus;
@@ -342,8 +343,8 @@ static bool selectedGameRunning(void){
 }
 static const char *gameHints(void){
  if(selectedGameRunning())
-  return "A Продолжить   X Закрыть игру   Y Библиотека   ZL Игра   B Назад";
- return "A Запуск   ZL Игра   X Библиотека   B Назад";
+  return tr("A Продолжить   X Закрыть игру   Y Библиотека   ZL Игра   B Назад");
+ return tr("A Запуск   ZL Игра   X Библиотека   B Назад");
 }
 #include "inventory.h"
 #include "library_menu.h"
@@ -371,8 +372,8 @@ static void hud(float a){
  if(!menusReady||locked||quick||contextEntry)return;
  if(travelling){travelMenu();return;}
  petLabel();
- if(lookingAtMap()&&shown)label("A  Карта мира",418,1,~0u);
- if(preview){label("Отпустите Y для возврата",654,1,~0u);return;}
+ if(lookingAtMap()&&shown)label(tr("A  Карта мира"),418,1,~0u);
+ if(preview){label(tr("Отпустите Y для возврата"),654,1,~0u);return;}
  if(region!=1)droplets();
  if(opened||a>0){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
@@ -388,45 +389,45 @@ static void hud(float a){
   if(focus<2||focus==8){
    int j=count?mod(indexGame,count):0;
    bool fav=focus==0&&filtered;
-   carouselHeader(fav?"Избранное":targetNames[focus],fav?STAR:focus==8?PEARL_ITEM:hotItem(focus),j,count);
+   carouselHeader(fav?tr("Избранное"):tr(targetNames[focus]),fav?STAR:focus==8?PEARL_ITEM:hotItem(focus),j,count);
    if(focus==1){
-    label(systemNames[j],452,1,rgb(255,255,155));
-    if(detail)label(descriptions[j],518,0,rgb(205,205,205));
-    keyHints("L / R  Листать     A  Открыть     X Сведения     B  Назад",674);
+    label(tr(systemNames[j]),452,1,rgb(255,255,155));
+    if(detail)label(tr(descriptions[j]),518,0,rgb(205,205,205));
+    keyHints(tr("L / R  Листать     A  Открыть     X Сведения     B  Назад"),674);
     return;
    }
-   if(!count&&!(focus==8?doneHB:doneGames))label("Загрузка...",340,0,rgb(190,190,190));
-   else if(!count)label(focus==8?(fail&1?"Нет доступа к /switch":"NRO не найдены"):filtered?"В избранном пока пусто":(!nsOK||fail&2?"Нет доступа к библиотеке NS":"Игр не найдено"),340,0,rgb(190,190,190));
+   if(!count&&!(focus==8?doneHB:doneGames))label(tr("Загрузка..."),340,0,rgb(190,190,190));
+   else if(!count)label(focus==8?(fail&1?tr("Нет доступа к /switch"):tr("NRO не найдены")):filtered?tr("В избранном пока пусто"):(!nsOK||fail&2?tr("Нет доступа к библиотеке NS"):tr("Игр не найдено")),340,0,rgb(190,190,190));
    else{Entry*e=&entries[list[j]];char title[640];
     label(e->name,452,1,rgb(255,255,155));
     if(detail){if(*e->author)label(e->author,514,0,rgb(205,205,205));
      if(e->id)snprintf(title,sizeof title,"ID   %016llX",(unsigned long long)e->id);else snprintf(title,sizeof title,"%s",e->path);label(title,554,0,rgb(170,170,170));}
    }
-   keyHints(focus==0?gameHints():"L / R  Листать     A  Запустить     X Сведения     B  Назад",674);
+   keyHints(focus==0?gameHints():tr("L / R  Листать     A  Запустить     X Сведения     B  Назад"),674);
   }else if(focus==2){
    drawSettings();
   }else if(focus==3){
    int j=mod(indexGame,count);
-   carouselHeader("Альбом и картины",hotItem(focus),j,count);
-   label(j?artNames[j-1]:"Альбом Nintendo Switch",452,1,menuInk(true));
-   if(j&&j-1==album)label("На стене",526,0,menuAccent());
-   keyHints(j?"L / R  Выбор     A  Повесить     B  Назад":"L / R  Выбор     A  Открыть     B  Назад",674);
+   carouselHeader(tr("Альбом и картины"),hotItem(focus),j,count);
+   label(j?tr(artNames[j-1]):tr("Альбом Nintendo Switch"),452,1,menuInk(true));
+   if(j&&j-1==album)label(tr("На стене"),526,0,menuAccent());
+   keyHints(j?tr("L / R  Выбор     A  Повесить     B  Назад"):tr("L / R  Выбор     A  Открыть     B  Назад"),674);
   }else if(focus==4){
    bookStart=used;showBook();bookEnd=used;
   }else if(focus==5){
-   const char *opts[]={"Спящий режим","Перезагрузка","Выключение"};int current=mod(indexGame,3);
-   menuTitle(targetNames[focus],BED_ITEM,149);
+   const char *opts[]={tr("Спящий режим"),tr("Перезагрузка"),tr("Выключение")};int current=mod(indexGame,3);
+   menuTitle(tr(targetNames[focus]),BED_ITEM,149);
    for(int i=0;i<3;i++)menuButton(350,235+i*78,580,60,opts[i],i==current);
-   keyHints("Вверх / вниз  Выбор     A  Подтвердить     B  Назад",674);
+   keyHints(tr("Вверх / вниз  Выбор     A  Подтвердить     B  Назад"),674);
   }else if(focus==7){
-   if(helpTime>0)keyHints("B  Назад",665);
+   if(helpTime>0)keyHints(tr("B  Назад"),665);
   }
  }else if(shown&&a<.05f){
  if(!autoAim){rectangle(631,359,18,2,~0u);rectangle(639,351,2,18,~0u);}
  if(sel>=0&&sel!=5&&helpTime>0){
-  int w=textWidth(targetNames[sel]);
+  int w=textWidth(tr(targetNames[sel]));
   rectangle(630-w/2,469,w+20,34,rgba(132,12,10,14));
-  label(targetNames[sel],472,0,~0u);
+  label(tr(targetNames[sel]),472,0,~0u);
  }
  char level[16];int pct=sysStatus.batteryOk?sysStatus.battery:0;
  if(sysStatus.batteryOk)snprintf(level,sizeof level,"%d%%",pct);else snprintf(level,sizeof level,"--");
@@ -451,11 +452,11 @@ static void hud(float a){
  for(int i=0;i<9;i++)sprite(hotItem(roomOrder[i]),bx+10+70*i,by+10,56,56);
  if(sel>=0)sprite(BAR+1,bx-4+70*roomSlot(sel),by-4,84,84);
  if(helpTime>0){
-  const char*hint=sel==7?"A  Приблизить    L / R  Блоки":"A  Открыть    ZL  Меню    L / R  Блоки";
-  if(sel==5)hint="A  Питание    Y  Карта мира    L / R  Блоки";else if(sel==3)hint="A  Альбом    Y  Сменить картину    L / R  Блоки";else if(sel==0)hint="A  Игры    Y  Цветы    ZL  Меню    L / R  Блоки";
-  if(catHit&&sel<0)hint="L / R  Блоки";
+  const char*hint=sel==7?tr("A  Приблизить    L / R  Блоки"):tr("A  Открыть    ZL  Меню    L / R  Блоки");
+  if(sel==5)hint=tr("A  Питание    Y  Карта мира    L / R  Блоки");else if(sel==3)hint=tr("A  Альбом    Y  Сменить картину    L / R  Блоки");else if(sel==0)hint=tr("A  Игры    Y  Цветы    ZL  Меню    L / R  Блоки");
+  if(catHit&&sel<0)hint=tr("L / R  Блоки");
 #ifdef __SWITCH__
-  if(suspended)hint="A  Открыть    X  Закрыть игру";
+  if(suspended)hint=tr("A  Открыть    X  Закрыть игру");
 #endif
   hintStrip(hint,674);
  }
@@ -613,7 +614,7 @@ static void draw(void){
  glClearColor((132-112*dark+144*dusk-26*rain*(1-dark))/255,
   (198-164*dark+16*dusk-66*rain*(1-dark))/255,
   (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
- glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);glUniform2f(uWeather,rain,dusk);
+ glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);sceneLighting(dark,rain,dusk);
  glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
  float lid=locked?0:ease(zoom*1.75f);
  glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
@@ -682,10 +683,10 @@ static void draw(void){
  if(closeState&&!locked){
   rectangle(0,0,1280,720,rgba(200,0,0,0));
   enderFrame(230,212,820,280,4,true);
-  label(closeState==CloseWaiting?"Закрытие игры...":"Закрыть текущую игру?",262,0,menuInk(true));
+  label(closeState==CloseWaiting?tr("Закрытие игры..."):tr("Закрыть текущую игру?"),262,0,menuInk(true));
   if(closeState==ClosePrompt){
-   label("Несохранённый прогресс будет потерян",320,0,~0u);
-   hintStrip(nextTitle?"A  Закрыть и запустить выбранную игру     B  Отмена":"A  Закрыть игру     B  Отмена",408);
+   label(tr("Несохранённый прогресс будет потерян"),320,0,~0u);
+   hintStrip(nextTitle?tr("A  Закрыть и запустить выбранную игру     B  Отмена"):tr("A  Закрыть игру     B  Отмена"),408);
   }
  }
 #endif
@@ -712,10 +713,11 @@ static void memorySample(void){
 static float stick(int v){float n=v/32768.f;return fabsf(n)<.18f?0:copysignf((fabsf(n)-.18f)/.82f,n);}
 int main(void){
  readStartup();locked=startLocked;
+ readSystemLocale();
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.18 main");
+ stage("0.23.19 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -727,6 +729,7 @@ int main(void){
  stage(accountStarted?"Account ready":"Account unavailable");
  stage((psmStarted)?"Status services ready":"Status services partial");
  if(!trace)optionsLoad();
+ systemPoll();
  featuresInit();wardrobeInit();loadProfile();
  if(startLocked){lockScreen();audioPaused=1;}
  audioInit();
@@ -749,7 +752,7 @@ int main(void){
   if(closeState==CloseDone&&!locked){
    closeState=CloseIdle;
    if(nextTitle&&!suspended)launchGameId(nextTitle);
-   else showNotice("Игра закрыта");
+   else showNotice(tr("Игра закрыта"));
    if(quitRequested)break;
    down=held=0;
   }
@@ -762,7 +765,7 @@ int main(void){
      }else closeState=CloseIdle;
     }
    }else if(closeState==CloseWaiting&&now>=closeDeadline){
-    closeState=CloseIdle;showNotice("Нет подтверждения закрытия от CardsNX");
+    closeState=CloseIdle;showNotice(tr("Нет подтверждения закрытия от CardsNX"));
    }
    down=held=0;
   }else if(suspended && (!opened || selectedGameRunning()) &&
@@ -786,7 +789,7 @@ int main(void){
   joyR=!!(bits&(HidDeviceTypeBits_HandheldRight|HidDeviceTypeBits_JoyRight));
   int connected=pad.active_id_mask|(pad.active_handheld?256:0);
   for(int n=1;n<8;n++)if(hidGetNpadStyleSet((HidNpadIdType)n))connected|=1<<n;
-  if(wasConnected>=0&&(connected&~wasConnected))toast("Контроллер подключён",SWORD_ITEM);
+  if(wasConnected>=0&&(connected&~wasConnected))toast(tr("Контроллер подключён"),SWORD_ITEM);
   wasConnected=connected;}
   int mapModal=travelling;
   HidAnalogStickState left=padGetStickPos(&pad,0),right=padGetStickPos(&pad,1);
@@ -817,8 +820,8 @@ int main(void){
   }
   if(mapModal)down=held=0;
   if(!opened&&!locked&&!quick&&!launchEntry&&zoom<.02f&&unlockFade<.1f&&(down&HidNpadButton_Y)){
-   if(sel==3){album=mod(album+1,3);toast(artNames[album],PAINTING_ITEM);}
-   else if(sel==0){plant=mod(plant+1,9);applyPlants();toast(plants[plant],WOOD_ITEM);}
+   if(sel==3){album=mod(album+1,3);toast(tr(artNames[album]),PAINTING_ITEM);}
+   else if(sel==0){plant=mod(plant+1,9);applyPlants();toast(tr(plants[plant]),WOOD_ITEM);}
    if(sel==3||sel==0){audioSfx(SFX_TOGGLE);dirty=1;down&=~HidNpadButton_Y;}
   }
   if(libraryMenu&&!locked){
@@ -856,7 +859,7 @@ int main(void){
   }
   if(modal)down=held=0;
   if(opened&&focus==6&&(down&HidNpadButton_X)){
-   if(folderCount>1)songChange(1,1);else showNotice("Музыка на SD: /switch/MineNX/music");
+   if(folderCount>1)songChange(1,1);else showNotice(tr("Музыка на SD: /switch/MineNX/music"));
    down&=~HidNpadButton_X;
   }
   if(opened&&focus==6&&(down&HidNpadButton_Y)){playMode=(playMode+1)%3;audioSfx(SFX_CLICK);dirty=1;}
@@ -879,9 +882,9 @@ int main(void){
    else if(opened&&focus==2&&fromShulker){
     if(!trace)save();
     if(!saveError||msg>0){focus=1;aim(1);fromShulker=0;slide=indexGame=4;count=8;clearNotice();}
-    else{showNotice("Ошибка записи на SD");msg=3;}
+    else{showNotice(tr("Ошибка записи на SD"));msg=3;}
    }
-   else if(opened){int changed=dirty;if(!trace)save();if(!trace&&changed&&!saveError&&focus==2)toast("Настройки сохранены",TABLE_ITEM);if(!saveError||focus!=2||msg>0){audioSfx((focus==0||focus==1||focus==8)?SFX_CHEST_CLOSE:SFX_CLICK);opened=false;grid=0;}else msg=3;}
+   else if(opened){int changed=dirty;if(!trace)save();if(!trace&&changed&&!saveError&&focus==2)toast(tr("Настройки сохранены"),TABLE_ITEM);if(!saveError||focus!=2||msg>0){audioSfx((focus==0||focus==1||focus==8)?SFX_CHEST_CLOSE:SFX_CLICK);opened=false;grid=0;}else msg=3;}
    else {audioSfx(SFX_CLICK);aim(0);}
   }
   else if(down&HidNpadButton_A)action();
@@ -892,8 +895,8 @@ int main(void){
   int refresh=seconds-servicesAt>=2;updateServices(refresh);if(refresh)servicesAt=seconds;
   static int oldCharge=-1,oldBattery=-1;
   if(sysStatus.batteryOk){
-   if(oldCharge==0&&sysStatus.charging)toast("Зарядка подключена",TABLE_ITEM);
-   if(!sysStatus.charging&&sysStatus.battery<=15&&(oldBattery<0||oldBattery>15||oldCharge==1))toast("Низкий заряд батареи",BED_ITEM);
+   if(oldCharge==0&&sysStatus.charging)toast(tr("Зарядка подключена"),TABLE_ITEM);
+   if(!sysStatus.charging&&sysStatus.battery<=15&&(oldBattery<0||oldBattery>15||oldCharge==1))toast(tr("Низкий заряд батареи"),BED_ITEM);
    oldCharge=sysStatus.charging;oldBattery=sysStatus.battery;
   }
   if(seconds-statusAt>=1.0f){systemPoll();statusAt=seconds;}

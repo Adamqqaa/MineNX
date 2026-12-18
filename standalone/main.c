@@ -58,6 +58,7 @@ static int roomSlot(int object){
  return 0;
 }
 static void aim(int i){sel=mod(i,9);autoAim=true;goalY=yAngle(sel);goalP=pAngle(sel);}
+#include "locale_ui.h"
 #include "gpu.h"
 
 static float rain,clockDark;
@@ -585,7 +586,7 @@ static void draw(void){
  glClearColor((132-112*dark+144*dusk-26*rain*(1-dark))/255,
   (198-164*dark+16*dusk-66*rain*(1-dark))/255,
   (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
- glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);glUniform2f(uWeather,rain,dusk);
+ glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);sceneLighting(dark,rain,dusk);
  glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
  float lid=locked?0:ease(zoom*1.75f);
  glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
@@ -684,6 +685,7 @@ int main(void){
  stage("First frame");library();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
  stage(accountStarted?"Account ready":"Account unavailable");
  stage((psmStarted)?"Status services ready":"Status services partial");
+ readSystemLocale();
  if(!trace)optionsLoad();
  featuresInit();wardrobeInit();loadProfile();
  audioInit();

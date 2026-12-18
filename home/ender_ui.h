@@ -25,7 +25,7 @@ static void enderSlot(int l,int t,int s,bool active){
 }
 static void menuButton(int x,int y,int w,int h,const char *name,bool active){
  enderFrame(x,y,w,h,2,active);
- textAt(name,x+(w-textWidth(name))/2,y+(h-FONT)/2,menuInk(active));
+ fitText(name,x+12,y+(h-FONT)/2,w-24,true,menuInk(active));
 }
 static void menuTitle(const char *title,int icon,int y){
  int w=textWidth(title);

@@ -49,7 +49,7 @@ static bool homeCommand(u32 command,u64 title){
   if(R_SUCCEEDED(rc))rc=appletPushInteractiveOutData(&s);
   appletStorageClose(&s);
  }
- if(R_FAILED(rc)){showNotice("Нет связи с CardsNX");return false;}
+ if(R_FAILED(rc)){showNotice(tr("Нет связи с CardsNX"));return false;}
  if(!trace)save();
  if(command!=20&&command!=3)quitRequested=1;
  return true;
@@ -71,7 +71,7 @@ static void pollHome(void){
    suspended=n.id;
    if(n.id!=closeTarget)closeState=CloseIdle;
   }
-  if(n.type==11){closeState=CloseIdle;showNotice("CardsNX не выполнил команду");}
+  if(n.type==11){closeState=CloseIdle;showNotice(tr("CardsNX не выполнил команду"));}
   if(n.type==1&&suspended&&!closeState&&!locked&&!wakeRequest){homeCommand(2,0);break;}
  }
 }

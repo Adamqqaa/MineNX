@@ -135,22 +135,22 @@ static void *downloadSkin(void*unused){
 static void pickSkin(void){
  if(skinBusy)return;
  SwkbdConfig cfg;
- if(R_FAILED(swkbdCreate(&cfg,0))){showNotice("Клавиатура недоступна");return;}
- swkbdConfigMakePresetDefault(&cfg);swkbdConfigSetGuideText(&cfg,"Ник или профиль NameMC • скин с Mojang");
+ if(R_FAILED(swkbdCreate(&cfg,0))){showNotice(tr("Клавиатура недоступна"));return;}
+ swkbdConfigMakePresetDefault(&cfg);swkbdConfigSetGuideText(&cfg,tr("Ник или профиль NameMC • скин с Mojang"));
  swkbdConfigSetStringLenMax(&cfg,72);swkbdConfigSetInitialText(&cfg,playerName);
  char name[300]={0};audioPause();Result rc=swkbdShow(&cfg,name,sizeof name);swkbdClose(&cfg);audioResume();
  if(R_FAILED(rc)||!*name)return;
- if(!profileName(name,playerName)){showNotice("Введите ник или ссылку на профиль NameMC");return;}
+ if(!profileName(name,playerName)){showNotice(tr("Введите ник или ссылку на профиль NameMC"));return;}
  atomic_store(&skinResult,0);
  skinBusy=pthread_create(&skinThread,NULL,downloadSkin,NULL)==0;
- showNotice(skinBusy?"Загружаю скин Java...":"Не удалось начать загрузку");
+ showNotice(skinBusy?tr("Загружаю скин Java..."):tr("Не удалось начать загрузку"));
 }
 static void pollSkin(int exiting){
  if(!skinBusy||(!exiting&&!atomic_load(&skinResult)))return;
  pthread_join(skinThread,NULL);skinBusy=0;
  if(atomic_load(&skinResult)==1){
-  memcpy(cachedSkin,incoming,sizeof incoming);skinReady=1;standMode=2;dirty=1;applySkin();showNotice("Скин установлен на стойку");
- }else showNotice(atomic_load(&skinResult)==-2?"Ошибка записи на SD":"Проверьте ник, интернет и наличие скина");
+  memcpy(cachedSkin,incoming,sizeof incoming);skinReady=1;standMode=2;dirty=1;applySkin();showNotice(tr("Скин установлен на стойку"));
+ }else showNotice(atomic_load(&skinResult)==-2?tr("Ошибка записи на SD"):tr("Проверьте ник, интернет и наличие скина"));
 }
 #else
 static void pickSkin(void){}

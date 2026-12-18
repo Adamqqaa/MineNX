@@ -84,14 +84,14 @@ static void moveGrid(int dx,int dy,int page){
 }
 static void nextOrder(void){
  order=(order+1)%(hasHistory?4:2);rebuild(1);detail=0;audioSfx(SFX_CLICK);
- if(!hasHistory&&metadataCount==ng&&order==0)showNotice("История игр недоступна");
+ if(!hasHistory&&metadataCount==ng&&order==0)showNotice(tr("История игр недоступна"));
 }
 #ifdef __SWITCH__
 static void searchGames(void){
  SwkbdConfig cfg;
- if(R_FAILED(swkbdCreate(&cfg,0))){showNotice("Клавиатура недоступна");return;}
+ if(R_FAILED(swkbdCreate(&cfg,0))){showNotice(tr("Клавиатура недоступна"));return;}
  swkbdConfigMakePresetDefault(&cfg);
- swkbdConfigSetGuideText(&cfg,"Название игры");
+ swkbdConfigSetGuideText(&cfg,tr("Название игры"));
  swkbdConfigSetInitialText(&cfg,query);
  swkbdConfigSetStringLenMax(&cfg,24);
  char out[100]={0};audioPause();Result rc=swkbdShow(&cfg,out,sizeof out);swkbdClose(&cfg);audioResume();

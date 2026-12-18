@@ -8,13 +8,19 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.18
+## What's new in HOME 0.23.19
+
+HOME now follows the Switch language by default. The 18 system language variants map to 13 translations, including Japanese, Korean and both Chinese scripts. Change the language at the crafting table under **Graphics → Language**. Some translations are machine-generated.
+
+Outdoor haze follows the sunset. HOME recalculates the shared lighting colors only when daylight or weather changes.
+
+In MineNX Toggle, press **A** to check for HOME 0.23.19, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.4 is ready to use.
+
+## HOME 0.23.18
 
 Select the running game in the carousel or grid. Press **A** to resume or **X** to close. Confirm with **A** or cancel with **B**. Closing loses unsaved progress.
 
 **Y** opens library options on every card. **ZL** opens game actions. On other cards, **X** also opens library options.
-
-In MineNX Toggle, press **A** to check for HOME 0.23.18, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.4 is ready to use.
 
 ## HOME 0.23.11
 
@@ -43,7 +49,7 @@ In MineNX Toggle, press **A** to check for HOME 0.23.18, **A** to install, then 
 
 ## Install
 
-[MineNX HOME 0.23.18](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.18-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.19](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.19-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -163,6 +169,8 @@ Press **ZL** in the room to adjust brightness and volume, control music, open Co
 
 The experience bar shows battery charge. The left and right redstone torches light up independently when the corresponding Joy-Con connects. Notifications appear when a controller or charger connects and when the battery is low.
 
+HOME 0.23.19 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
+
 At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
 
 | Tab | Settings |
@@ -210,13 +218,19 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.18
+## Что нового в HOME 0.23.19
+
+По умолчанию HOME выбирает язык Switch. Для 18 региональных вариантов доступны 13 переводов, включая японский, корейский и оба варианта китайского. Изменить язык можно на верстаке в разделе **Графика → Язык**. Часть строк переведена автоматически.
+
+На закате дымка за окном окрашивается в цвет неба. HOME пересчитывает общие цвета освещения только при изменении времени суток или погоды.
+
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.19, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.4, заменять NRO не нужно.
+
+## HOME 0.23.18
 
 Выберите запущенную игру в карусели или сетке. Нажмите **A**, чтобы продолжить, или **X**, чтобы закрыть. Подтвердите кнопкой **A** или отмените кнопкой **B**. При закрытии теряется несохранённый прогресс.
 
 **Y** открывает параметры библиотеки на любой карточке. **ZL** открывает действия с игрой. На остальных карточках параметры библиотеки также доступны по **X**.
-
-В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.18, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.4, заменять NRO не нужно.
 
 ## HOME 0.23.11
 
@@ -245,7 +259,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.23.18](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.18-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.19](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.19-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 
@@ -366,6 +380,8 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 **ZL в комнате** открывает быстрое меню. Здесь можно изменить яркость и громкость, переключить музыку, перейти к контроллерам, альбому или верстаку, включить сон или экран блокировки. На экране блокировки видны дата, время и заряд. Для выхода нажмите любую кнопку.
 
 Полоска опыта показывает заряд батареи. Левый и правый красные факелы загораются независимо при подключении соответствующего Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
+
+HOME 0.23.19 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 
