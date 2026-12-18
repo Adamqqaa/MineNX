@@ -33,5 +33,9 @@ static void inventory(void){
   if(!doneGames||metadataCount<ng){snprintf(s,sizeof s,"Загрузка названий   %d / %d",metadataCount,ng);label(s,547,0,rgb(220,220,220));}
   if(noticeTime<=0)hintStrip("L / R  Страницы",601);
  }
+#ifdef MINENX_HOME
+ keyHints(gameHints(),660);
+#else
  keyHints("A Запуск   ZL Игра   X Библиотека   B Назад",660);
+#endif
 }

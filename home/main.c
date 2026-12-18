@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.17"
+#define MINENX_VERSION "0.23.18"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -332,6 +332,19 @@ static int uiStart,bookStart,bookEnd;
 #include "travel.h"
 #include "nav.h"
 #include "carousel.h"
+static bool selectedGameRunning(void){
+#ifdef __SWITCH__
+ return opened && focus==0 && suspended && count>0 &&
+        entries[list[mod(indexGame,count)]].id==suspended;
+#else
+ return false;
+#endif
+}
+static const char *gameHints(void){
+ if(selectedGameRunning())
+  return "A Продолжить   X Закрыть игру   Y Библиотека   ZL Игра   B Назад";
+ return "A Запуск   ZL Игра   X Библиотека   B Назад";
+}
 #include "inventory.h"
 #include "library_menu.h"
 static void hud(float a){
@@ -389,7 +402,7 @@ static void hud(float a){
     if(detail){if(*e->author)label(e->author,514,0,rgb(205,205,205));
      if(e->id)snprintf(title,sizeof title,"ID   %016llX",(unsigned long long)e->id);else snprintf(title,sizeof title,"%s",e->path);label(title,554,0,rgb(170,170,170));}
    }
-   keyHints(focus==0?"A Запуск   ZL Игра   X Библиотека   B Назад":"L / R  Листать     A  Запустить     X Сведения     B  Назад",674);
+   keyHints(focus==0?gameHints():"L / R  Листать     A  Запустить     X Сведения     B  Назад",674);
   }else if(focus==2){
    drawSettings();
   }else if(focus==3){
@@ -702,7 +715,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.17 main");
+ stage("0.23.18 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -752,7 +765,9 @@ int main(void){
     closeState=CloseIdle;showNotice("Нет подтверждения закрытия от CardsNX");
    }
    down=held=0;
-  }else if(suspended&&!opened&&!locked&&!quick&&!travelling&&!launchEntry&&unlockFade<=0&&(down&HidNpadButton_X)){
+  }else if(suspended && (!opened || selectedGameRunning()) &&
+           !locked && !quick && !travelling && !launchEntry && !contextEntry &&
+           !libraryMenu && unlockFade<=0 && (down&HidNpadButton_X)){
    promptClose(0);down=held=0;
   }
   if(launchEntry){
@@ -811,7 +826,7 @@ int main(void){
    else if(pulse.y)libraryRow=mod(libraryRow+pulse.y,5);
    else if(down&HidNpadButton_A)applyLibraryOption();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
-  }else if(opened&&focus==0&&!launchEntry&&!contextEntry&&!locked&&(down&HidNpadButton_X)){
+  }else if(opened&&focus==0&&!launchEntry&&!contextEntry&&!locked&&(down&(HidNpadButton_X|HidNpadButton_Y))){
    libraryMenu=1;libraryRow=0;detail=0;clearNotice();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
   }
