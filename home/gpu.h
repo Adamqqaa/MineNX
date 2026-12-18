@@ -92,7 +92,7 @@ static const char *skyFS=
 "low=mix(low,vec3(1.,.63,.37),extra.z);high=mix(high,vec3(.39,.35,.66),extra.z*.65);"
 "vec3 sky=mix(low,high,h);"
 "vec2 ray=uv/max(.15,area.x);"
-"if(extra.x>.25){"
+"if(extra.x>.55){"
 "vec2 st=mod(floor(ray*230.),vec2(256.,64.));"
 "float star=texture2D(atlas,(vec2(768.5,1984.5)+st)/vec2(1024.,2560.)).r;"
 "sky+=vec3(star*.78*extra.x);"
@@ -103,6 +103,8 @@ static const char *skyFS=
 "}"
 "}"
 "vec2 disk=(ray-celestial.xy)*vec2(1.,-1.);"
+"float halo=max(0.,1.-dot(disk,disk)*5.);"
+"sky+=halo*halo*vec3(.27,.14,.045)*(1.-extra.x);"
 "vec2 q=floor(disk*98.+16.);"
 "if(min(q.x,q.y)>=0.&&max(q.x,q.y)<32.){"
 "vec3 c=texture2D(atlas,(vec2(64.5+32.*celestial.z,1984.5)+q)/vec2(1024.,2560.)).rgb;"
@@ -130,7 +132,7 @@ static const char *vs=
 "if(id==6.){light=vec3(info.x/100.);extra=vec3(0.);return;}vec4 l=radiance*2.;float outside=step(v.z,-4.95);"
 "light=l.x*palette[0]+l.w*palette[1]+l.y*vec3(1.06,.71,.37)+l.z*vec3(1.15,.59,.22)*anim.w;"
 "if(l.x>1.92)light=palette[2];"
-"light+=storm.x*vec3(.32,.38,.56)*(.26+.74*outside);extra=vec3(id==5.?1.:0.,night,outside*smoothstep(12.,44.,-v.z)*.59);}";
+"light+=storm.x*vec3(.32,.38,.56)*(.26+.74*outside);extra=vec3(id==5.?1.:0.,night,outside*smoothstep(16.,51.,-v.z)*.72);}";
 static const char *fs=
 "#extension GL_OES_standard_derivatives : enable\n"
 "precision highp float;varying highp vec2 uv;varying highp vec4 area;varying mediump vec3 light;varying mediump vec3 extra;uniform sampler2D atlas;uniform float soft;uniform highp vec3 palette[4];uniform highp vec4 celestial;uniform highp vec2 storm;uniform float cloudPass;uniform vec4 cloudTint;"

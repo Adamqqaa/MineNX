@@ -621,7 +621,10 @@ static void draw(void){
   glEnable(GL_SCISSOR_TEST);
 
   if(region==1)drawWild(TAIGA);else if(region==2)drawWild(DESERT);
-  else if(outside)glDrawElements(GL_TRIANGLES,outside,GL_UNSIGNED_SHORT,(void*)(uintptr_t)(offset+2*inside));
+  else{
+   if(outside)glDrawElements(GL_TRIANGLES,outside,GL_UNSIGNED_SHORT,(void*)(uintptr_t)(offset+2*inside));
+   drawWild(GROVE);
+  }
   drawClouds(dusk);
   glUseProgram(skyProgram);
   glUniform4f(skyAngle,cy,sy,cp,sp);glUniform1f(skyNight,dark);glUniform2f(skyWeather,rain,dusk);
