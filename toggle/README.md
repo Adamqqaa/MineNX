@@ -1,4 +1,4 @@
-# MineNX Toggle 1.2.3
+# MineNX Toggle 1.2.4
 
 [English](#english) · [Русский](#русский)
 
@@ -54,9 +54,9 @@ For an optional desktop preview, run `bash toggle/preview.sh` on macOS with pkg-
 
 **Toggle** keeps the previous NRO beside the current one, for example `MineNX-Toggle.nro.1.2.0.bak`. If replacement stops halfway, preserve both files before renaming the backup to the original NRO name. Do not launch a `.new` file.
 
-**HOME** uses the first backup in `sdmc:/config/MineNX/toggle/`. The file `original.sha256` holds four 65-byte records in archive order. An empty record marks an absent file. The matching copies are `npdm.bak`, `menu.bak`, `frontend.bak` and `daemon.bak`.
+**HOME** archives the first backup in `sdmc:/config/MineNX/toggle/`. The file `original.sha256` holds four 65-byte records in archive order. An empty record marks an absent file. The matching copies are `npdm.bak`, `menu.bak`, `frontend.bak` and `daemon.bak`.
 
-Press **Y** twice to restore those files offline. Toggle removes package files that had no predecessor and leaves user settings alone. It attempts to roll back file errors, but a power cut can interrupt the sequence. Preserve any `.mnx-old` files and see [Restore HOME](../README.md#restore-home).
+Press **Y → Y → X** in Toggle 1.2.4 to return to Nintendo HOME offline. Toggle moves the entire folder `atmosphere/contents/0100000000001000` to a free numbered path such as `atmosphere/MineNX-disabled-000`. This disables all HOME modifications in that folder and keeps the files on the card.
 
 ### Sources and licenses
 
@@ -118,9 +118,9 @@ python3 toggle/test-input.py
 
 **Toggle** сохраняет предыдущий NRO рядом с текущим, например `MineNX-Toggle.nro.1.2.0.bak`. Если замена прервалась, сохраните оба файла перед тем, как вернуть копии исходное имя NRO. Не запускайте файл `.new`.
 
-**HOME** использует первую резервную копию из `sdmc:/config/MineNX/toggle/`. Файл `original.sha256` содержит четыре записи по 65 байт в порядке файлов архива. Пустая запись означает, что файла не было. Соответствующие копии — `npdm.bak`, `menu.bak`, `frontend.bak` и `daemon.bak`.
+**HOME** хранит первую резервную копию из `sdmc:/config/MineNX/toggle/`. Файл `original.sha256` содержит четыре записи по 65 байт в порядке файлов архива. Пустая запись означает, что файла не было. Соответствующие копии — `npdm.bak`, `menu.bak`, `frontend.bak` и `daemon.bak`.
 
-Дважды нажмите **Y**, чтобы восстановить эти файлы без сети. Toggle удалит файлы пакета, которых не было до установки, и сохранит настройки пользователя. При ошибке записи установщик пытается отменить изменения, но отключение питания может прервать процесс. Сохраните файлы `.mnx-old` и откройте [инструкцию по восстановлению HOME](../README.md#восстановление-home).
+Нажмите **Y → Y → X** в Toggle 1.2.4 для возврата к штатному меню Nintendo без сети. Toggle переносит всю папку `atmosphere/contents/0100000000001000` в свободный каталог, например `atmosphere/MineNX-disabled-000`. Все модификации HOME в этой папке отключаются, файлы сохраняются на карте.
 
 ### Исходники и лицензии
 

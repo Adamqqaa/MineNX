@@ -31,7 +31,7 @@ static u64 waitKey(u64 mask){
   bool touch=hidGetTouchScreenStates(&ts,1)&&ts.count;
   bool tap=touch&&!touching;touching=touch;
   bool start=ui.page==START;
-  bool second=ui.page!=CURRENT&&(!start||(ui.version[0]&&ui.backup));
+  bool second=ui.page!=CURRENT&&(!start||ui.overrideActive);
   if(tap){
    if(ui.page==CURRENT&&ts.touches[0].x>=740&&ts.touches[0].y>=506&&ts.touches[0].y<=572)return HidNpadButton_B;
    int x=ts.touches[0].x,y=ts.touches[0].y;
@@ -139,7 +139,7 @@ static bool install(void){
   screen(SAVE);
   ok=folders()&&backup();
   if(ok&&!originals(prior))ok=fail("Could not verify the backup.");
-  if(ok&&!exists(VERSION_FILE))ok=checkOriginals(prior);
+  if(ok&&!exists(VERSION_FILE)&&exists(DAEMON))ok=checkOriginals(prior);
   releaseParts(prior);
   if(ok){screen(WRITE);ok=apply(files,rel.version);}
  }
@@ -181,13 +181,11 @@ static bool online(void){
  nifmExit();return ok;
 }
 static bool restore(void){
- if(!exists(VERSION_FILE)||!exists(BACKUP))return fail("No HOME installation found for MineNX Toggle.");
+ if(!exists(HOME_OVERRIDE))return fail("HOME override already disabled.");
  screen(RESTORE);
  if(waitKey(HidNpadButton_Y|HidNpadButton_B)!=HidNpadButton_Y)return false;
  screen(RESTORING);
- Part files[NFILES]={{0}};
- bool ok=originals(files)?apply(files,NULL):fail("Backup corrupted. No files were changed.");
- releaseParts(files);return ok;
+ return stockHome();
 }
 static void startup(const char *stage,unsigned code){
  FILE *log=fopen(ROOT "switch/MineNX-Toggle.log","w");
@@ -214,7 +212,8 @@ int main(int argc,char **argv){
   error[0]=0;memset(ui.version,0,sizeof ui.version);
   FILE*f=fopen(VERSION_FILE,"rb");
   if(f){fread(ui.version,1,20,f);fclose(f);}
-  ui.backup=exists(BACKUP);
+  ui.overrideActive=exists(HOME_OVERRIDE);
+  if(!exists(DAEMON))ui.version[0]=0;
   ui.self=false;screen(START);
   if(first){startup("ready",0);first=false;}
   u64 k=waitKey(HidNpadButton_A|HidNpadButton_Y|HidNpadButton_X|HidNpadButton_Plus);

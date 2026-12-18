@@ -12,7 +12,7 @@ enum {START,CONFIRM,RESTORE,DONE,CURRENT,ERROR_PAGE};
 enum {HidNpadButton_Plus=1,HidNpadButton_A=2,HidNpadButton_B=4,HidNpadButton_X=8,
  HidNpadButton_Y=16,HidNpadButton_R=32,HidNpadButton_L=64,HidNpadButton_AnyDown=128,
  HidNpadButton_AnyUp=256,HidNpadButton_AnyRight=512,HidNpadButton_AnyLeft=1024};
-struct {int page,selection,scene;char version[2];bool backup;} ui;
+struct {int page,selection,scene;char version[2];bool overrideActive;} ui;
 typedef struct {int count;struct {int x,y;}touches[1];} HidTouchScreenState;
 static int pad,closing,keys[4],tx,ty;
 static bool appletMainLoop(void){return ++pad<=3;}
@@ -37,7 +37,7 @@ int main(void){
  assert(run(START,8,0,0,0)==8);
  assert(run(CURRENT,0,0,810,530)==4);
  assert(run(START,128,2,0,0)==2);
- ui.version[0]='1';ui.backup=true;
+ ui.overrideActive=true;
  assert(run(START,128,2,0,0)==16);
  assert(run(START,32,2,0,0)==2&&ui.scene==1);
  assert(run(START,0,0,820,540)==16);

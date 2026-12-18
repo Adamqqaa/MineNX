@@ -14,9 +14,9 @@ int main(void){
  }
  if(!initArt())return 3;
  shot(START,"first.ppm");
- strcpy(ui.remote,"0.23.3");strcpy(ui.size,"16.5 MiB");
+ strcpy(ui.remote,"0.23.18");strcpy(ui.size,"28.1 MiB");
  shot(CONFIRM,"confirm.ppm");
- strcpy(ui.version,ui.remote);ui.backup=true;
+ strcpy(ui.version,ui.remote);ui.overrideActive=true;
  shot(START,"toggle.ppm");changeScene(1);
  ui.percent=67;shot(DOWNLOAD,"download.ppm");
  ui.selection=1;shot(RESTORE,"restore.ppm");

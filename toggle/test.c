@@ -38,8 +38,16 @@ int main(int argc,char **argv){
  Part next[4];memcpy(next,files,sizeof next);
  next[1]=(Part){(unsigned char*)"NEW",3};
  assert(apply(next,"0.23.2")&&matches(paths[1],next[1]));
- assert(backup()&&apply(saved,NULL));
- for(int i=0;i<4;i++)assert(matches(paths[i],previous[i]));
+ assert(put(HOME_OVERRIDE "/extra.flag",next[1]));
+ countdown=1;
+ assert(!stockHome()&&exists(DAEMON)&&exists(VERSION_FILE));
+ assert(stockHome()&&!exists(HOME_OVERRIDE));
+ assert(matches(ROOT "atmosphere/MineNX-disabled-000/extra.flag",next[1]));
+ assert(apply(files,ver.version));
+ assert(remove(BACKUP)==0&&remove(VERSION_FILE)==0);
+ assert(stockHome()&&!exists(HOME_OVERRIDE));
+ assert(exists(ROOT "atmosphere/MineNX-disabled-001/exefs.nsp"));
+ assert(stockHome());
  assert(!exists(VERSION_FILE));
  releaseParts(saved);free((void*)zip.data);free((void*)index.data);
  puts("OK: ZIP hash, interrupted replacement, install, reinstall, update, restore");

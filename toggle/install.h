@@ -19,7 +19,8 @@ static bool flushSD(void){return true;}
 #define ROOT "sdmc:/"
 #define DIR ROOT "config/MineNX/toggle/"
 #define MENU ROOT "switch/CardsNX/bin/menu/main"
-#define DAEMON ROOT "atmosphere/contents/0100000000001000/exefs.nsp"
+#define HOME_OVERRIDE ROOT "atmosphere/contents/0100000000001000"
+#define DAEMON HOME_OVERRIDE "/exefs.nsp"
 #define LIMIT (48u*1024*1024)
 #define NFILES 4
 static const char *paths[]={MENU ".npdm",MENU,ROOT "config/CardsNX/frontend.txt",DAEMON};
@@ -104,6 +105,25 @@ static bool load(const char *path,Part *part){
 static void releaseParts(Part *p){for(int i=0;i<NFILES;i++)free((void*)p[i].data);}
 #define BACKUP DIR "original.sha256"
 #define VERSION_FILE DIR "version"
+// Move all HOME overrides together, including loose ExeFS files and flags.
+static bool stockHome(void){
+ if(!exists(ROOT "atmosphere"))return fail("Check the atmosphere folder on the SD card.");
+ if(exists(HOME_OVERRIDE)){
+  char inactive[128];
+  unsigned slot=0;
+  do{
+   if(slot>=1000)return fail("Check disabled HOME folders under atmosphere.");
+   snprintf(inactive,sizeof inactive,ROOT "atmosphere/MineNX-disabled-%03u",slot++);
+  }while(exists(inactive));
+  if(rename(HOME_OVERRIDE,inactive))
+   return fail("Could not move the HOME folder. Check the SD card before restarting.");
+  if(!flushSD()||exists(HOME_OVERRIDE)||!exists(inactive))
+   return fail("Could not verify the move. Check the HOME folder before restarting.");
+ }
+ if(exists(VERSION_FILE)&&remove(VERSION_FILE))
+  return fail("HOME disabled. Could not clear the MineNX version file.");
+ return flushSD()||fail("Could not commit SD card changes.");
+}
 static bool backup(void){
  if(exists(BACKUP))return true;
  char hashes[NFILES][65]={{0}};

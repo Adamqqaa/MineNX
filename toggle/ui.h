@@ -23,7 +23,7 @@ typedef enum {START,CHECK,CONFIRM,DOWNLOAD,VERIFY,SAVE,WRITE,RESTORE,RESTORING,D
 static struct {
  Page page;
  int scene,selection,percent;
- bool backup,restored,self;
+ bool overrideActive,restored,self;
  char version[21],remote[21],size[32],issue[180];
 } ui;
 static FT_Library library;
@@ -187,16 +187,16 @@ static void render(void){
  }else right(1218,73,19,SOFT,"Adamqqaa / MineNX");
  box(60,112,1160,1,0,LINE);
  gallery();panel(704,516);
- bool installed=ui.version[0],canRestore=installed&&ui.backup;
+ bool installed=ui.version[0],canRestore=ui.overrideActive;
  char t[100];
  if(ui.page==START){
   header("SYSTEM MENU","MineNX HOME",BLUE);
   body(310,"HOME version");
   right(1180,310,19,installed?GREEN:WHITE,installed?ui.version:"Unknown");
   box(741,331,442,1,0,LINE);
-  body(371,"Backup");right(1180,371,19,ui.backup?GREEN:SOFT,ui.backup?"Saved":"None");
+  body(371,"HOME override");right(1180,371,19,canRestore?GREEN:SOFT,canRestore?"Present":"Off");
   button(418,installed?"Check for HOME updates":"Install HOME","A",!ui.selection,false);
-  button(506,"Restore previous menu","Y",ui.selection,!canRestore);
+  button(506,"Use Nintendo HOME","Y",ui.selection,!canRestore);
  }else if(ui.page==CURRENT){
   header("MINENX TOGGLE","Up to date",GREEN);
   body(310,"You have the latest version of");
@@ -221,11 +221,11 @@ static void render(void){
   button(418,same?"Reinstall":"Download and install","A",!ui.selection,false);
   button(506,"Cancel","B",ui.selection,false);
  }else if(ui.page==RESTORE){
-  header("BACKUP","Restore HOME?",AMBER);
-  body(302,"This restores the files saved");
-  body(333,"before the first installation.");
-  body(377,"No internet connection required.");
-  button(418,"Restore","Y",!ui.selection,false);
+  header("SYSTEM MENU","Nintendo HOME?",AMBER);
+  body(302,"Disable all HOME mods in folder");
+  body(333,"0100000000001000 on this SD card.");
+  body(377,"Files are kept outside contents.");
+  button(418,"Use Nintendo HOME","Y",!ui.selection,false);
   button(506,"Cancel","B",ui.selection,false);
  }else if(ui.page==DONE&&ui.self){
   header("DONE","Toggle updated",GREEN);
@@ -235,7 +235,7 @@ static void render(void){
   button(418,"Open new version","X",!ui.selection,false);
   button(506,"Exit","+",ui.selection,false);
  }else if(ui.page==DONE){
-  header("DONE",ui.restored?"HOME restored":"MineNX installed",GREEN);
+  header("DONE",ui.restored?"Override disabled":"MineNX installed",GREEN);
   body(309,"Restart your console to apply");
   body(341,"the changes.");
   button(418,"Restart now","X",!ui.selection,false);
