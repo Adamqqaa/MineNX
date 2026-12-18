@@ -48,7 +48,7 @@ static void rebuild(int preserve){
 }
 // Update only the completed entry, keeping the cursor on the same game.
 static void updateResult(int id){
- int selected=count?list[indexGame]:-1;
+ int selected=count?list[mod(indexGame,count)]:-1;
  for(int k=0;k<count;k++)if(list[k]==id){
   --count;memmove(list+k,list+k+1,(count-k)*sizeof *list);break;
  }

@@ -34,7 +34,7 @@ static void travelMenu(void){
  for(int j=0;j<5;j++)rectangle(x-18+j*4,y+j*4,36-j*8,4,rgb(56,31,18));
  for(int j=0;j<3;j++)rectangle(x-10+j*4,y+4+j*4,20-j*8,4,rgb(255,227,54));
  char b[100];snprintf(b,sizeof b,"Вы здесь   %s",places[region]);label(b,558,0,rgb(159,242,127));
- hintLine("L / R  Локация     A  Перейти     B  Назад",645);
+ keyHints("L / R  Локация     A  Перейти     B  Назад",645);
 }
 static int lookingAtMap(void){
  if(autoAim||opened||fabsf(yaw)<2.56f)return 0;
@@ -49,7 +49,7 @@ static void petLabel(void){
  P body=view((P){1,.77f,3.49f,0,0});
  if(body.z<.4f)return;
  P center=proj(body);
- if(!preview&&sel!=5&&(fabsf(center.x-320)>105||fabsf(center.y-180)>76))return;
+ if(!preview&&!catHit&&sel!=5)return;
  P p=view((P){1,1.22f,3.49f,0,0});if(p.z<.4f)return;
  P q=proj(p);int w=textWidth(catName),x=2*q.x-w/2,y=2*q.y-16;
  if(center.x<0||center.x>640||center.y<0||center.y>360||y<8||y>490)return;

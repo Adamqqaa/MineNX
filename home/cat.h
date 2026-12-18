@@ -5,6 +5,50 @@ extern const U catPixels[];
 static U catPixels[64*32];
 #endif
 static float attention;
+static bool catHit,checkCat;
+
+// The camera is at (0,1.62,.65) while exploring. Intersect the mattress
+// and frame in world space, including both halves of the bed.
+static bool lookingAtBed(void){
+ if(pitch>=0||fabsf(yaw)<PI*.5f)return false;
+ float dz=-cosf(yaw),dx=-sinf(yaw),dy=tanf(pitch);
+ if(dx<-.00001f||dz<=0)return false;
+ float near=(3.f-.65f)/dz,far=(4.f-.65f)/dz;
+ float t=fmaxf(near,(.5625f-1.62f)/dy);
+ if(t>far||dx*t>2.f)return false;
+ float height=1.62f+dy*t;
+ if(height>=.1875f)return true;
+ // Below the frame only the two front feet can be seen from this camera.
+ if(height<0)return false;
+ float end=fminf((3.1875f-.65f)/dz,-1.62f/dy);
+ return dx*t<=.1875f||dx*end>=1.8125f;
+}
+
+// With positive depth the signs of the projected edges at the crosshair
+// are unchanged by perspective division. Test the actual animated quads.
+static bool centeredFace(Vec *corners,int a,int b,int c,int d){
+ int order[]={a,b,d,c};
+ P v[4];
+ for(int i=0;i<4;i++){
+  Vec p=corners[order[i]];
+  v[i]=view((P){p.x,p.y,p.z,0,0});
+  if(v[i].z<=.06f)return false;
+ }
+ int signs=0;
+ for(int i=0;i<4;i++){
+  P p=v[i],q=v[(i+1)%4];
+  float cross=p.x*q.y-p.y*q.x;
+  signs|=cross>0?1:cross<0?2:0;
+  if(signs==3)return false;
+ }
+ return signs!=0;
+}
+
+static void updateAttention(float dt,bool freeLook){
+ static float gaze;
+ gaze=freeLook&&catHit?fminf(.2f,gaze+dt):0;
+ attention=clamp(attention+(gaze>.13f?1.18f:-.65f)*dt,0,1);
+}
 static GLuint catBuffer;
 static Vertex fur[36*20];
 static int nf;
@@ -22,6 +66,7 @@ static void catInit(void){
  glGenBuffers(1,&catBuffer);
 }
 static void patch(Vec*corners,int a,int b,int c,int d,int u,int v,int w,int h,float shade){
+ if(checkCat&&!catHit)catHit=centeredFace(corners,a,b,c,d);
  int ids[]={a,b,c,c,b,d};
  for(int j=0;j<6;j++){
   int k=ids[j];Vec p=corners[k];
@@ -52,10 +97,12 @@ static void part(float x,float y,float z,float w,float h,float depth,int u,int v
  patch(p,4,5,0,1,u+D,v,tw,D,1.06f);
  patch(p,2,3,6,7,u+D+tw,v,tw,D,.7f);
 }
-static void bedCat(void){
+static void bedCat(bool freeLook){
+ catHit=false;
  if(!catBuffer)return;
  P q=view((P){1,.82f,3.49f,0,0});
  if(q.z<-.98f||fabsf(q.x)>q.z+1.6f||fabsf(q.y)>.57f*q.z+1.3f)return;
+ checkCat=freeLook&&q.z>0&&fabsf(q.x)<.85f&&fabsf(q.y)<.85f;
  nf=0;
  Ui plane[4];int shadow=1;
  for(int k=0;k<4;k++){

@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.3"
+#define MINENX_VERSION "0.23.10"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -52,8 +52,8 @@ static int mod(int a,int n){return (a%n+n)%n;}
 static float wrap(float x){return x-2*PI*floorf((x+PI)/(2*PI));}
 static U rgb(int a,int b,int c){return 0xff000000u|(a>255?255:a)|((b>255?255:b)<<8)|((c>255?255:c)<<16);}
 static U rgba(int a,int r,int g,int b){return ((U)(a>255?255:a<0?0:a)<<24)|(r>255?255:r)|((g>255?255:g)<<8)|((b>255?255:b)<<16);}
-static float yAngle(int i){if(i==5)return atan2f(-.52f,-2.85f);if(i==7)return atan2f(2.92f,.65f);return atan2f(-target[i].x,.65f-target[i].z);}
-static float pAngle(int i){if(i==7)return .135f;if(i==5)return -.065f;Vec p=target[i];return i?atan2f(p.y-1.62f,hypotf(p.x,.65f-p.z)):-.202f;}
+static float yAngle(int i){if(i==7)return atan2f(2.92f,.65f);return atan2f(-target[i].x,.65f-target[i].z);}
+static float pAngle(int i){if(i==7)return .135f;Vec p=target[i];return i?atan2f(p.y-1.62f,hypotf(p.x,.65f-p.z)):-.202f;}
 static const int roomOrder[9]={0,2,3,1,4,5,8,6,7};
 static int roomSlot(int object){
  for(int i=0;i<9;i++)if(roomOrder[i]==object)return i;
@@ -78,6 +78,10 @@ static int filtered,preview;
 #include "pack.h"
 static int defaultGrid,sensitivity=100,bedColor,boxColor=8,catStyle,wood,track;
 static int locked,wakeRequest;static char today[64]="";
+static void lockDate(int day,int month,int year){
+ static const char *months[]={"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
+ if(month>=1&&month<=12)snprintf(today,sizeof today,"%d %s %d",day,months[month-1],year);
+}
 #include "audio.h"
 #include "library.h"
 #include "wardrobe.h"
@@ -88,7 +92,6 @@ static P view(P p){
 }
 static P proj(P v){float d=1/v.z;return (P){320+318*v.x*d,180-318*v.y*d,d,v.u*d,v.v*d};}
 
-static void hintLine(const char*s,int y){label(noticeTime>0?notice:s,y,0,noticeTime>0?rgb(255,190,90):~0u);}
 #ifdef __SWITCH__
 static int accountStarted;
 static AccountUid selectedAccount;
@@ -197,7 +200,7 @@ static void systemPoll(void){
  if(homeTimeReady&&R_SUCCEEDED(timeGetCurrentTime(TimeType_UserSystemClock,&ts))){
   TimeCalendarTime ct;TimeCalendarAdditionalInfo info;
   if(R_SUCCEEDED(timeToCalendarTimeWithMyRule(ts,&ct,&info))){
-   snprintf(today,sizeof today,"%02d.%02d.%04d",ct.day,ct.month,ct.year);
+   lockDate(ct.day,ct.month,ct.year);
    climate(ct.hour,ct.minute,ts);
    snprintf(sysStatus.clock,sizeof sysStatus.clock,"%02d:%02d",ct.hour,ct.minute); }
  }
@@ -258,7 +261,7 @@ static void systemStart(void){
 }
 static void systemPoll(void){
  time_t now=time(NULL);struct tm *tm=localtime(&now);
- if(tm)strftime(today,sizeof today,"%d.%m.%Y",tm);
+ if(tm)lockDate(tm->tm_mday,tm->tm_mon+1,tm->tm_year+1900);
  if(tm)climate(tm->tm_hour,tm->tm_min,now);
  if(tm)snprintf(sysStatus.clock,sizeof sysStatus.clock,"%02d:%02d",tm->tm_hour,tm->tm_min);
 }
@@ -269,12 +272,12 @@ static const char *systemNames[]={"Новости","Nintendo eShop","Альбо�
 static const char *descriptions[]={"Новости Nintendo (из HOME-меню)","Магазин Nintendo","Снимки и видеозаписи","Подключение и порядок контроллеров","Параметры консоли (из HOME-меню)","Переход консоли в режим сна","Профили игроков","Сетевые функции Nintendo"};
 static const char *targetNames[]={"Библиотека игр","Системные приложения","Настройки","Альбом","Информация","Питание","Музыка","Часы","Homebrew"};
 static const char *targetDescriptions[]={"Установленные игры и избранное","eShop, альбом, контроллеры и другие разделы","Оформление, управление и звук MineNX","Скриншоты и видеозаписи Nintendo Switch","MineNX и состояние консоли","Сон, перезагрузка и выключение","Фоновая музыка","Время Switch","Приложения из папки /switch"};
+#include "ender_ui.h"
 #include "controls.h"
 #include "features.h"
 static void settingsMove(int step){settingsRow=mod(settingsRow+step,rowCount());setting=rowOption();clearNotice();audioSfx(SFX_CLICK);}
 static void powerMove(int step){indexGame=mod(indexGame+step,3);detail=0;clearNotice();audioSfx(SFX_CLICK);}
 #include "extras.h"
-#include "inventory.h"
 static void gamesList(void){
  detail=0;rebuild(0);
 }
@@ -313,6 +316,8 @@ static float helpTime=4;
 static int uiStart;
 #include "travel.h"
 #include "nav.h"
+#include "carousel.h"
+#include "inventory.h"
 static void hud(float a){
  if(menusReady&&!region)gardenBee();
  motes(a);
@@ -343,76 +348,46 @@ static void hud(float a){
  if(opened||a>0){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
+  if(focus==6){player();return;}
   if((focus<2||focus==8)&&count){
    if(a<=.04f)return;
-   Vec origin=target[focus];
-   P source=view((P){origin.x,origin.y+.24f,origin.z,0,0});
-   P anchor=source.z>.1f?proj(source):(P){320,260,0,0,0};
-   int base=(int)floorf(slide)-3;
-   for(int k=0;k<(count<7?count:7);k++){
-    int j=count<=7?k:mod(base+k,count);
-    float x=j-slide;x-=count*floorf(x/count+.5f);if(count==1)x=0;
-    float weight=clamp(1-fabsf(x),0,1),fade=clamp((fminf(2.85f,count*.5f)-fabsf(x))*2,0,1);
-    if(fade<=0)continue;
-    float flight=ease((zoom-.16f-.065f*fabsf(x))/.65f);
-    int s=(112+weight*48)*flight*fade;if(s<5)continue;
-    float arc=4*flight*(1-flight);
-    int l=2*anchor.x+(640+174*x-2*anchor.x)*flight-s/2;
-    int t=2*anchor.y+(318-2*anchor.y)*flight-arc*(68-10*fabsf(x))-s/2;
-    U dim=weight>.55?~0u:rgba(255,175,175,185);
-    int pad=s/12;
-    rectangle(l-pad,t-pad,s+2*pad,s+2*pad,rgba(152,19,15,20));
-    if(weight>.55f)sprite(BAR+1,l-pad,t-pad,s+2*pad,s+2*pad);
-    if(focus==1){
-     int icon=(int[]){NEWS_ITEM,SHOP_ITEM,PAINTING_ITEM,SWORD_ITEM,TABLE_ITEM,BED_ITEM,PLAYER_ITEM,PEARL_ITEM}[j];
-     int is=(int)(s*.72f);quad(icon,l+(s-is)/2,t+(s-is)/2,is,is,-1,dim);
-    }else{
-     Entry*e=&entries[list[j]];int slot=slotOf(e);
-     quad(slot<0?hotItem(focus):(int)NIMG+256+slot,l,t,s,s,-1,dim);
-     if(focus==0)cardBadge(e,l,t,s);
-     if(e->liked&&s>34)sprite(STAR,l+s-25,t+3,22,22);
-    }
-   }
+   carousel(0,count,slide);
    if(zoom<.81f)return;
   }
   if(!opened)return;
-  if(focus==1){
-   int j=mod(indexGame,8);char cnt[32];
-   label("Системные приложения",79,0,~0u);snprintf(cnt,sizeof cnt,"%d / 8",j+1);label(cnt,118,0,rgb(190,190,190));
-   if(detail){label(systemNames[j],452,1,rgb(255,255,85));label(descriptions[j],518,0,rgb(205,205,205));}
-   else label(systemNames[j],452,1,~0u);
-   keyHints("L / R  Листать     A  Открыть     < Сведения     B  Назад",674);
-  }else if(focus==0||focus==8){
-   label(focus==8?"Homebrew":filtered?"Избранное":"Библиотека игр",79,0,~0u);
+  if(focus<2||focus==8){
+   int j=count?mod(indexGame,count):0;
+   bool fav=focus==0&&filtered;
+   carouselHeader(fav?"Избранное":targetNames[focus],fav?STAR:focus==8?PEARL_ITEM:hotItem(focus),j,count);
+   if(focus==1){
+    label(systemNames[j],452,1,rgb(255,255,155));
+    if(detail)label(descriptions[j],518,0,rgb(205,205,205));
+    keyHints("L / R  Листать     A  Открыть     < Сведения     B  Назад",674);
+    return;
+   }
    if(!count&&!(focus==8?doneHB:doneGames))label("Загрузка...",340,0,rgb(190,190,190));
    else if(!count)label(focus==8?(fail&1?"Нет доступа к /switch":"NRO не найдены"):filtered?"В избранном пока пусто":(!nsOK||fail&2?"Нет доступа к библиотеке NS":"Игр не найдено"),340,0,rgb(190,190,190));
-   else{int j=mod(indexGame,count);Entry*e=&entries[list[j]];char title[640];
-    snprintf(title,sizeof title,"%d / %d",j+1,count);label(title,118,0,rgb(190,190,190));
-    label(e->name,452,1,~0u);
+   else{Entry*e=&entries[list[j]];char title[640];
+    label(e->name,452,1,rgb(255,255,155));
     if(detail){if(*e->author)label(e->author,514,0,rgb(205,205,205));
      if(e->id)snprintf(title,sizeof title,"ID   %016llX",(unsigned long long)e->id);else snprintf(title,sizeof title,"%s",e->path);label(title,554,0,rgb(170,170,170));}
    }
-   keyHints(focus==0?"A Запуск   ZL Меню   > Сетка   Y Избранное   X Фильтр   B Назад":"A  Запустить     < Сведения     B  Назад",674);
+   keyHints(focus==0?"A Запуск   ZL Меню   > Сетка   Y Избранное   X Фильтр   B Назад":"L / R  Листать     A  Запустить     < Сведения     B  Назад",674);
   }else if(focus==2){
    drawSettings();
   }else if(focus==3){
    label(targetNames[focus],70,0,~0u);label(targetDescriptions[focus],118,0,rgb(195,195,195));
    label("Нажми A, чтобы открыть системный альбом",250,0,rgb(255,255,85));
-   hintLine("A  Открыть альбом скриншотов     B  Назад",674);
+   keyHints("A  Открыть альбом скриншотов     B  Назад",674);
   }else if(focus==4){
    showBook();
   }else if(focus==5){
    const char *opts[]={"Спящий режим","Перезагрузка","Выключение"};int current=mod(indexGame,3);
-   label(targetNames[focus],149,0,~0u);
-   for(int i=0;i<3;i++){int y=235+i*78;
-    panel(i==current?200:0,200,20,3,3,350,y,580,60);
-    label(opts[i],y+15,0,i==current?rgb(255,255,170):~0u);
-   }
-   hintLine("Вверх / вниз  Выбор     A  Подтвердить     B  Назад",674);
-  }else if(focus==6){
-   player();
+   menuTitle(targetNames[focus],BED_ITEM,149);
+   for(int i=0;i<3;i++)menuButton(350,235+i*78,580,60,opts[i],i==current);
+   keyHints("Вверх / вниз  Выбор     A  Подтвердить     B  Назад",674);
   }else if(focus==7){
-   if(helpTime>0)hintLine("B  Назад",665);
+   if(helpTime>0)keyHints("B  Назад",665);
   }
  }else if(shown&&a<.05f){
  if(!autoAim){rectangle(631,359,18,2,~0u);rectangle(639,351,2,18,~0u);}
@@ -441,7 +416,8 @@ static void hud(float a){
  if(helpTime>0){
   const char*hint=sel==7?"A  Приблизить    L / R  Блоки    X  Вид    +  Выход":"A  Открыть    ZL  Меню    L / R  Блоки    X  Вид    +  Выход";
   if(sel==5)hint="A  Питание    Y  Карта мира    L / R  Блоки";else if(sel==3)hint="A  Альбом    Y  Сменить картину    L / R  Блоки";else if(sel==0)hint="A  Игры    Y  Цветы    ZL  Меню    L / R  Блоки    X  Вид";
-  int w=textWidth(hint);rectangle(630-w/2,675,w+20,36,rgba(142,12,10,14));label(hint,679,0,~0u);
+  if(catHit&&sel<0)hint="L / R  Блоки    X  Вид";
+  hintStrip(hint,674);
  }
  }
 }
@@ -473,9 +449,9 @@ static void action(void){
   else if(focus==2)audioSfx(SFX_CLICK);
   else audioSfx(SFX_CLICK);
  }else if(focus==0&&count){
-  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);launchEntry=e;launchAge=0;launchHB=0;
+  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);beginLaunch(e,0);
  }else if(focus==8&&count){
-  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);launchEntry=e;launchAge=0;launchHB=1;
+  Entry*e=&entries[list[mod(indexGame,count)]];audioSfx(SFX_CLICK);beginLaunch(e,1);
  }else if(focus==1)launchSystemApp(mod(indexGame,8));
  else if(focus==2){
   audioSfx(SFX_CLICK);
@@ -487,11 +463,11 @@ static void action(void){
  else if(focus==5)launchPower(mod(indexGame,3));
  else if(focus==6){audioSfx(SFX_CLICK);musicOn^=1;audioApply();dirty=1;}
 }
+static bool freeLookAtCat(void){
+ return !autoAim&&!opened&&zoom<.02f&&!quick&&!locked&&!travelling&&!contextEntry&&!preview;
+}
 static void tick(float dt,float rx,float ry){
  if(!opened&&(rx||ry)){autoAim=false;goalY=wrap(goalY-(sensitivity*.022f)*rx*dt);goalP=clamp(goalP+ry*sensitivity*.0165f*dt,-1.45f,1.45f);}
- static float gaze;
- gaze=(sel==5&&fabsf(wrap(yaw-yAngle(5)))<.09f&&!opened)?gaze+dt:0;
- attention=clamp(attention+((gaze>.13f&&gaze<6)?1.18f:-.65f)*dt,0,1);
  if(helpTime>0)helpTime-=dt;
  if(!opened&&(rx||ry))helpTime=2;
  if(launchEntry)launchAge+=dt;
@@ -504,10 +480,22 @@ static void tick(float dt,float rx,float ry){
  seconds+=dt;msg-=dt;if(noticeTime>0)noticeTime-=dt;float f=1-expf(-(autoAim?motion*14:dt*28));
  yaw=wrap(yaw+wrap(goalY-yaw)*f);pitch+=(goalP-pitch)*f;
  if(!autoAim&&!opened){
-  sel=-1;float best=1;
-  for(int j=0;j<9;j++){float x=wrap(yaw-yAngle(j))/(j==0?.24f:.107f),y=(pitch-pAngle(j))/.14f;float d=x*x+y*y;if(d<best){best=d;sel=j;}}}
+  sel=-1;
+  if(lookingAtBed())sel=5;
+  else{
+   float best=1;
+   for(int j=0;j<9;j++){
+    if(j==5)continue;
+    float x=wrap(yaw-yAngle(j))/(j==0?.24f:.107f),y=(pitch-pAngle(j))/.14f;
+    float d=x*x+y*y;
+    if(d<best){best=d;sel=j;}
+   }
+  }
+ }
+ updateAttention(dt,freeLookAtCat());
  zoom=clamp(zoom+(opened?1.7f:-2)*motion,0,1);dark+=((night==2?clockDark:night)-dark)*(1-expf(-dt*1.6f));
  rain+=((weather==2?shower:weather!=0)-rain)*(1-expf(-dt*(weather==2?.4f:1.6f)));slide+=(indexGame-slide)*f;
+ discOffset*=1-f;
 }
 // The opaque wall surrounds a 4x3 opening. Bound exterior fragments in screen space.
 static int windowClip(void){
@@ -557,6 +545,10 @@ static void draw(void){
   direction=room?-2.35619449f:0;p=room?-.048f:.11f;
   if(setting==26){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
  }
+ if(locked){
+  cam=(Vec){0,2.19f,-3.22f};
+  direction=0;p=.045f;
+ }
  cy=cosf(direction);sy=sinf(direction);cp=cosf(p);sp=sinf(p);
 
  float dusk=4*dark*(1-dark)*(1-rain);
@@ -567,7 +559,7 @@ static void draw(void){
   (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);glUniform2f(uWeather,rain,dusk);
  glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
- float lid=ease(zoom*1.75f);
+ float lid=locked?0:ease(zoom*1.75f);
  glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
  glUniform4f(uAnim,(int)(seconds*10)%8,(int)(seconds*2)%4,(int)(seconds*2)%3,.95f+.07f*sinf(seconds*6)+.04f*sinf(seconds*13));
  Rect t=uv[ART+album];glUniform4f(uArt,t.x,t.y,t.w,t.h);glUniform1f(uLight,dark);glUniform1f(uFilter,smoothing);
@@ -583,7 +575,7 @@ static void draw(void){
  int k=zoom==0?sel:focus;
  if((zoom==0||zoom==1)&&k!=7&&k!=5&&k>=0&&k<9&&fabsf(wrap(yaw-yAngle(k)))<.00001f&&fabsf(pitch-pAngle(k))<.00001f)
   sector=17+k+(zoom==1?9:0);
- if(preview)sector=16;
+ if(preview||locked)sector=16;
  unsigned offset=ranges[sector][0],inside=ranges[sector][2],outside=ranges[sector][1]-inside;
  P frame=view((P){-2.96f,2.5f,0,0,0});
  if(frame.z>-.73f&&fabsf(frame.x)<frame.z*1.01f+1.1f&&fabsf(frame.y)<frame.z*.57f+.92f)glDrawArrays(GL_TRIANGLES,COUNT*4,30);
@@ -611,21 +603,23 @@ static void draw(void){
  }
  {
  glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
- glDrawElements(GL_TRIANGLES,72,GL_UNSIGNED_SHORT,(void*)(SECTOR_BYTES-144));
+ if(!locked)glDrawElements(GL_TRIANGLES,72,GL_UNSIGNED_SHORT,(void*)(SECTOR_BYTES-144));
  glDepthMask(GL_TRUE);glDisable(GL_BLEND);}
- bedCat();
+ bedCat(freeLookAtCat());
  hud(a);
  if(quick)drawQuick();
  else if(!opened&&!locked&&noticeTime>0)label(notice,445,1,rgb(255,215,120));
  if(contextEntry)drawContext();
- if(!locked&&!travelling){toastDraw();drawLaunch();}
- if(opacityPct<100&&!locked){
+ if(!locked&&!travelling&&!launchEntry)toastDraw(quick);
+ if((opacityPct<100||launchEntry)&&!locked){
+  float fade=launchEntry?1-ease(launchAge/.22f):1;
   for(int j=uiStart;j<used;j++){
    U c=ui[j].color;
    int pct=(ui[j].v>=512&&ui[j].v<=736&&opacityPct<75)?75:opacityPct;
-   ui[j].color=(c&0xffffff)|(((c>>24)*pct/100)<<24);
+   ui[j].color=(c&0xffffff)|(((U)((c>>24)*pct*fade/100))<<24);
   }
  }
+ if(launchEntry&&!locked)drawLaunch();
  if(locked||unlockFade>0)drawLock();
  if(stats&&!locked){
  static const unsigned short digits[]={31599,11415,29671,29647,23497,31183,31215,29257,31727,31695};
@@ -653,7 +647,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.3 main");
+ stage("0.23.10 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -661,7 +655,7 @@ int main(void){
  return 1;}
  stage("GPU ready");
  draw();if(!eglSwapBuffers(display,surface)){bootLog("Swap failed",eglGetError(),false);finishDisplay();return 1;}
- stage("First frame");library();inventoryInit();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
+ stage("First frame");library();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
  stage(accountStarted?"Account ready":"Account unavailable");
  stage((psmStarted)?"Status services ready":"Status services partial");
  if(!trace)optionsLoad();
@@ -829,7 +823,7 @@ int main(void){
  in=fopen("pixels.bin","rb");fread(raw,1,sizeof raw,in);fclose(in);
  if(!initDisplay()){fprintf(stderr,"Display error %x\n",eglGetError());return 1;}
  if(!initGL()){fprintf(stderr,"GL init error %x %s\n",glGetError(),error);return 1;}
- fprintf(stderr,"%s\n",glGetString(GL_RENDERER));library();inventoryInit();natureInit();catInit();featuresInit();wardrobeInit();audioInit();systemStart();
+ fprintf(stderr,"%s\n",glGetString(GL_RENDERER));library();natureInit();catInit();featuresInit();wardrobeInit();audioInit();systemStart();
  aim(0);night=weather=0;capture("home.raw");helpTime=0;snapshot("hotbar.raw");
  aim(7);helpTime=0;capture("fireplace.raw");action();capture("watch.raw");opened=false;zoom=0;aim(0);
  climate(19,30,0);night=2;dark=clockDark;capture("sunset.raw");

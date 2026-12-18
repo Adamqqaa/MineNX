@@ -8,9 +8,23 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
+## What's new in HOME 0.23.10
+
+- **Lock screen.** The camera looks out over your current landscape. Time, date and battery level sit along the bottom, leaving the view open.
+- **Text and controls.** Minecraft Java Edition bitmap letters replace the old font. English and Russian text now has solid pixel edges. Stick presses have distinct symbols so you can tell them apart from L and R.
+- **Menus.** The game chest, Ender chest, shulker box and jukebox share the same slot design. The 27-slot grid, settings, quick menu, game details and power controls now use the same colors and selection outline.
+- **Library.** Short lists show each item once. Scrolling past the first or last game keeps the selection in bounds while game information loads.
+- **Launching.** The cover lifts from the selected slot and shrinks into a spark. Press **B** during the half-second transition to cancel.
+- **Room.** You can select either half of the bed. Aim directly at the cat to wake it. Selecting the bed alone leaves it asleep.
+- **Notifications.** Alerts slide in from the left when the quick menu is open, keeping its controls visible.
+
+In MineNX Toggle, press **A** to check for HOME 0.23.10, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
+
+![Lock screen at night](docs/screenshots/lock-night.png)
+
 ## Install
 
-[MineNX HOME 0.23.3](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.3-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.10](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.10-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and backup status](docs/screenshots/toggle.png)
 
@@ -127,7 +141,7 @@ The jukebox includes *Beginning 2*, *Cat*, *Chirp* and *Stal*. Put MP3, OGG or W
 
 | Quick menu | Interface settings |
 | --- | --- |
-| ![Brightness, volume and shortcuts](docs/screenshots/quick.jpg) | ![Hotbar, FPS, sensitivity, layout, animation speed and opacity](docs/screenshots/interface.jpg) |
+| ![Brightness, volume and shortcuts](docs/screenshots/quick.jpg) | ![Hotbar, FPS, sensitivity, layout, animation speed and opacity](docs/screenshots/interface.png) |
 
 Press **ZL** in the room to adjust brightness and volume, control music, open Controllers, Album or the crafting table, enter sleep mode or lock the screen. The lock screen shows the date, time and battery level. Press any button to dismiss it.
 
@@ -177,9 +191,23 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
+## Что нового в HOME 0.23.10
+
+- **Экран блокировки.** Камера показывает пейзаж за окном в выбранной локации. Время, дата и заряд расположены внизу экрана.
+- **Текст и управление.** Для кириллицы и латиницы используется растровый шрифт Minecraft Java Edition. Убрали полупрозрачные стыки внутри букв. Нажатия стиков теперь легко отличить от кнопок L и R.
+- **Меню.** Сундук с играми, эндер-сундук, шалкер и проигрыватель получили одинаковые рамки слотов. В сетке из 27 ячеек, настройках, быстром меню, сведениях об игре и меню питания теперь те же цвета и подсветка выбора.
+- **Библиотека.** В коротких списках иконки больше не повторяются. Исправили ошибку выбора игры при прокрутке через начало или конец списка во время загрузки сведений.
+- **Запуск.** Обложка вылетает из выбранной ячейки и сжимается в искру. В течение полусекунды запуск можно отменить кнопкой **B**.
+- **Комната.** Выбрать кровать можно по обеим половинам. Чтобы разбудить кота, наведите прицел прямо на него. При выборе кровати кот продолжит спать.
+- **Уведомления.** Пока открыто быстрое меню, уведомления появляются слева и оставляют кнопки на виду.
+
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.10, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
+
+![Экран блокировки ночью](docs/screenshots/lock-night.png)
+
 ## Установка
 
-[MineNX HOME 0.23.3](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.3-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.10](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.10-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
@@ -298,7 +326,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 | Быстрое меню по ZL | Настройки интерфейса на верстаке |
 | --- | --- |
-| ![Панель яркости, звука, музыки и быстрых действий](docs/screenshots/quick.jpg) | ![Настройка хотбара, FPS, чувствительности, библиотеки, анимаций и прозрачности](docs/screenshots/interface.jpg) |
+| ![Панель яркости, звука, музыки и быстрых действий](docs/screenshots/quick.jpg) | ![Настройка хотбара, FPS, чувствительности, библиотеки, анимаций и прозрачности](docs/screenshots/interface.png) |
 
 **ZL в комнате** открывает быстрое меню. Здесь можно изменить яркость и громкость, переключить музыку, перейти к контроллерам, альбому или верстаку, включить сон или экран блокировки. На экране блокировки видны дата, время и заряд. Для выхода нажмите любую кнопку.
 

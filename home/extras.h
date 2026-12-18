@@ -33,20 +33,38 @@ static void lockScreen(void){
  locked=1;readyUnlock=0;quick=0;contextEntry=NULL;launchEntry=NULL;toastAge=0;unlockFade=0;
  clearNotice();audioPause();
 }
+// Only the bottom of the vista needs contrast. Interpolate across a single quad.
 static void drawLock(void){
  float a=locked?1:unlockFade;
- rectangle(0,0,1280,720,rgba(168*a,9,10,19));
+ int first=used;
+ rectangle(0,202,1280,518,rgba(246*a,7,10,21));
+ for(int i=first;i<used;i++)if(ui[i].y==202)ui[i].color=rgba(0,7,10,21);
  if(!locked)return;
- char b[48];int w=textWidth(sysStatus.clock)*4,x=640-w/2;const char*s=sysStatus.clock;
- while(*s){int i=letter(&s);sprite(NIMG+i,x,210,112,112);x+=4*widths[i];}
- label(today,352,0,rgb(238,221,188));
- if(sysStatus.batteryOk){snprintf(b,sizeof b,"%d%%",sysStatus.battery);label(b,442,0,rgb(160,255,109));
- sprite(BAR+2,458,479,364,10);quadPart(BAR+3,458,479,364,10,sysStatus.battery/100.f);}
- label("Нажмите любую кнопку",601,0,rgba(202+50*sinf(seconds*3),255,255,255));
+
+ int x=62;
+ const char *s=sysStatus.clock;
+ while(*s){
+  int i=letter(&s);
+  sprite(NIMG+i,x,421,168,168);
+  x+=6*widths[i];
+ }
+ textAt(today,66,568,menuAccent());
+ textAt("Нажмите любую кнопку",66,643,rgba(226+28*sinf(seconds*3),255,255,255));
+ if(sysStatus.batteryOk){
+  char b[40];int pct=clamp(sysStatus.battery,0,100);
+  snprintf(b,sizeof b,sysStatus.charging?"Зарядка  %d%%":"%d%%",pct);
+  textAt(b,1214-textWidth(b),617,pct<=15&&!sysStatus.charging?rgb(255,114,100):~0u);
+  sprite(BAR+2,1032,656,182,6);
+  if(pct)quadPart(BAR+3,1032,656,182,6,pct/100.f);
+ }
 }
+static float discOffset;
 static void songChange(int dir,int playlist){
  int previous=track;
  track=songNext(dir,playlist);selectMusic();audioApply();dirty=1;
+ if(previous!=track){
+  discOffset=opened&&focus==6&&!playlist&&(dir||playMode==0)?discOffset-(dir?dir:1):0;
+ }
  if(previous!=track||!dir){
   char name[96];snprintf(name,sizeof name,"%.38s",tracks[track]);
   while(textWidth(name)>367){int k=strlen(name)-1;while(k>0&&(name[k]&192)==128)k--;name[k]=0;}
@@ -64,74 +82,53 @@ static void playerTick(float dt){
 #endif
  songTime+=dt;
 }
-static void player(void){
- char b[256];int g=groupOf[track];
- label(folders[g],62,1,rgb(255,240,147));
- int start=track;while(start>0&&groupOf[start-1]==g)start--;
- int end=track+1;while(end<totalTracks&&groupOf[end]==g)end++;
- int n=end-start;
- for(int j=-2;j<=2;j++){
-  if(j<-(n/2)||j>(n-1)/2)continue;
-  int i=start+mod(track-start+j,n),size=j?92:164;
-  int base=used;
-  sprite(DISCIMG+i%4,640+154*j-size/2,268-size/2,size,size);
-  if(!j){
-   float c=cosf(songTime*.75f),s=sinf(songTime*.75f);
-   for(int k=base;k<used;k++){float x=ui[k].x-640,y=ui[k].y-268;ui[k].x=640+x*c-y*s;ui[k].y=268+x*s+y*c;}
-  }
- }
- if(musicOn)for(int i=0;i<3;i++){
-  float t=fmodf(seconds*.65f+i*.33f,1);
-  int x=677+i*28+6*sinf(t*5),y=208-t*100;U c=rgba(255*(1-t),255,205,88);
-  rectangle(x,y,4,16,c);rectangle(x-7,y+13,11,7,c);rectangle(x,y,9,4,c);
- }
- label(tracks[track],381,0,~0u);
- int t=songTime,len=songLength;
- sprite(BAR+2,367,441,546,15);
- if(len>0)quadPart(BAR+3,367,441,546,15,clamp(songTime/songLength,0,1));
- if(len)snprintf(b,sizeof b,"%d:%02d / %d:%02d",t/60,t%60,len/60,len%60);else snprintf(b,sizeof b,"%d:%02d",t/60,t%60);
- label(b,467,0,~0u);
- snprintf(b,sizeof b,"%s     %s",musicOn?"Играет":"Пауза",(const char*[]){"По кругу","Повтор трека","Вразброс"}[playMode]);
- label(b,527,0,rgb(255,234,138));
- hintLine("L / R  Трек    X  Плейлист    Y  Режим    A  Пауза / играть    B  Назад",656);
-}
 static void drawQuick(void){
  rectangle(0,0,1280,720,rgba(105,0,0,0));
- rectangle(736,42,509,636,rgba(241,19,15,23));
- rectangle(742,48,497,624,rgba(170,38,33,45));
- textAt("Быстрое меню",776,74,rgb(255,229,125));
+ enderFrame(736,42,509,636,4,false);
+ sprite(PEARL_ITEM,759,72,32,32);
+ textAt("Быстрое меню",804,74,~0u);
  if(sysStatus.batteryOk){char pct[16];snprintf(pct,sizeof pct,"%d%%",sysStatus.battery);textAt(pct,1204-textWidth(pct),74,rgb(160,255,109));}
  const char*names[]={"Яркость","Звук MineNX","Музыка","Контроллеры","Альбом","Настройки","Спящий режим","Блокировка"};
- int icons[]={CLOCK_ICON,DISCIMG+1,DISCIMG+track%4,SWORD_ITEM,PAINTING_ITEM,TABLE_ITEM,BED_ITEM,ENDER_ITEM};
+ int icons[]={CLOCK_ICON,DISCIMG+1,DISCIMG+2,SWORD_ITEM,PAINTING_ITEM,TABLE_ITEM,BED_ITEM,ENDER_ITEM};
  for(int i=0;i<8;i++){
-  int y=125+60*i;if(row==i)panel(200,200,20,3,2,758,y,466,54);
-  sprite(icons[i],772,y+7,40,40);textAt(names[i],832,y+12,~0u);
+  int y=125+60*i;enderFrame(758,y,466,54,2,row==i);
+  sprite(icons[i],772,y+7,40,40);textAt(names[i],832,y+12,menuInk(row==i));
   char b[20]="";if(i==1||(!i&&brightness>=0))snprintf(b,sizeof b,"%d%%",i?soundVolume:brightness);
   if(!i&&brightness<0)strcpy(b,"--");
   if(i==2)strcpy(b,musicOn?"Вкл.":"Выкл.");
-  textAt(b,1204-textWidth(b),y+12,rgb(255,239,153));
+  textAt(b,1204-textWidth(b),y+12,menuAccent());
  }
- textAt("A  Выбрать     B  Назад",780,620,~0u);
+ layoutHints("A  Выбрать     B  Назад",780,620,true);
  if(noticeTime>0)label(notice,680,1,~0u);
+}
+static void contextField(int line,const char *key,const char *value){
+ int y=183+line*56;
+ if(line)rectangle(400,y-15,764,2,rgb(31,63,61));
+ textAt(key,400,y,~0u);
+ textAt(value,1164-textWidth(value),y,menuAccent());
 }
 static void drawContext(void){
  Entry*e=contextEntry;char b[256];
- rectangle(0,0,1280,720,rgba(235,16,12,23));
- label(e->name,49,1,rgb(255,234,121));
+ rectangle(0,0,1280,720,rgba(219,10,8,18));
+ enderFrame(68,146,1141,339,3,false);
+ label(e->name,49,1,menuInk(true));
  if(*e->author)label(e->author,111,0,~0u);
+ visibleCover=(LaunchOrigin){e,240,287,192};
+ enderSlot(144,191,192,true);
  int slot=slotOf(e);sprite(slot<0?CHEST_ITEM:(int)NIMG+256+slot,144,191,192,192);
  const char*src=cardContains(&gameCard,e->id)?"Карта вставлена":e->card?"Игра с картриджа":e->storage==5?"microSD":e->storage==4?"Память консоли":e->storage==2?"Картридж":"Источник неизвестен";
- textAt(src,380,183,rgb(231,217,180));
- snprintf(b,sizeof b,"Версия   %s",*e->version?e->version:"--");textAt(b,380,234,~0u);
- if(e->bytes)snprintf(b,sizeof b,"Данные   %.2f ГиБ",(double)e->bytes/1073741824.);else strcpy(b,"Данные   --");
- textAt(b,380,286,~0u);
- if(e->history)snprintf(b,sizeof b,"%llu ч %02llu мин",(unsigned long long)(e->minutes/60),(unsigned long long)(e->minutes%60));else strcpy(b,"Время игры   --");
- textAt(b,380,338,~0u);
- snprintf(b,sizeof b,"Последний запуск   %s",*e->lastDate?e->lastDate:"--");textAt(b,380,392,~0u);
- snprintf(b,sizeof b,"%016llX",(unsigned long long)e->id);textAt(b,145,440,rgb(183,182,193));
+ contextField(0,"Источник",src);
+ contextField(1,"Версия",*e->version?e->version:"--");
+ if(e->bytes)snprintf(b,sizeof b,"%.2f ГиБ",(double)e->bytes/1073741824.);
+ contextField(2,"Данные",e->bytes?b:"--");
+ if(e->history)snprintf(b,sizeof b,"%llu ч %02llu мин",(unsigned long long)(e->minutes/60),(unsigned long long)(e->minutes%60));
+ contextField(3,"Время игры",e->history?b:"--");
+ contextField(4,"Последний запуск",*e->lastDate?e->lastDate:"--");
+ snprintf(b,sizeof b,"%016llX",(unsigned long long)e->id);
+ textAt(b,240-textWidth(b)/2,433,menuAccent());
  const char*opts[]={"Запустить",e->liked?"Из избранного":"В избранное",e->pinned?"Открепить":"Закрепить",e->custom?"Снять обложку":"Обложка SD"};
- for(int i=0;i<4;i++){int x=68+i*287;panel(row==i?200:0,200,20,3,2,x,514,280,58);textAt(opts[i],x+140-textWidth(opts[i])/2,529,row==i?rgb(255,255,145):~0u);}
- hintLine("Влево / вправо  Выбор    A  Подтвердить    B  Назад",643);
+ for(int i=0;i<4;i++)menuButton(68+i*287,514,280,58,opts[i],row==i);
+ keyHints("Влево / вправо  Выбор    A  Подтвердить    B  Назад",643);
 }
 static void quickAdjust(int step){
  if(row==1){soundVolume=clamp(soundVolume+5*step,0,100);dirty=1;audioApply();}
@@ -155,7 +152,7 @@ static void quickChoose(void){
 }
 static void chooseContext(void){
  Entry*e=contextEntry;
- if(!row){contextEntry=NULL;launchEntry=e;launchAge=0;launchHB=0;return;}
+ if(!row){contextEntry=NULL;beginLaunch(e,0);return;}
  if(row==1){e->liked^=1;dirty=1;rebuild(1);if(filtered)contextEntry=NULL;}
  if(row==2){flipId(pins,&npin,e->id);e->pinned=hasId(pins,npin,e->id);dirty=1;rebuild(1);}
  if(row==3){

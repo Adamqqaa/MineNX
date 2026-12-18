@@ -18,12 +18,23 @@ static char nickname[40]="Профиль недоступен",toastText[96];
 static void toast(const char*s,int icon){
  snprintf(toastText,sizeof toastText,"%s",s);toastIcon=icon;toastAge=3.1f;
 }
-static void toastDraw(void){
+static void toastDraw(bool quickMenu){
  if(toastAge<=0)return;
  float f=clamp(fminf(3.1f-toastAge,toastAge)*5,0,1);
- int x=1280-496*f;
- sprite(TOASTIMG,x,96,480,96);sprite(toastIcon,x+18,120,48,48);
- textAt("MineNX",x+84,112,rgb(255,230,60));textAt(toastText,x+84,147,~0u);
+ f=f*f*(3-2*f);
+ int textSize=textWidth(toastText),width=clamp(textSize+110,310,600);
+ int x=quickMenu?-width-6+(width+26)*f:1286-(width+26)*f;
+ enderFrame(x,14,width,82,2,false);
+ enderSlot(x+19,31,48,true);
+ sprite(toastIcon,x+19,31,48,48);
+ textAt("MineNX",x+86,23,menuAccent());
+ const char *s=toastText;
+ int pos=x+86;
+ while(*s){
+  int i=letter(&s);
+  if(textSize>width-100&&pos+widths[i]+textWidth("...")>x+width-14){textAt("...",pos,55,~0u);break;}
+  sprite(NIMG+i,pos,55,FONT,FONT);pos+=widths[i];
+ }
 }
 static void putImage(int id,int x,int y,int w,int h,const void*p){
  uv[id]=(Rect){x,y,w,h};glTexSubImage2D(GL_TEXTURE_2D,0,x,y,w,h,GL_RGBA,GL_UNSIGNED_BYTE,p);
@@ -33,6 +44,7 @@ static void skin(int i,const unsigned char*src,int choice){
  glTexSubImage2D(GL_TEXTURE_2D,0,r.x,r.y,w,h,GL_RGBA,GL_UNSIGNED_BYTE,src+4*w*h*choice);
 }
 #include "itemviews.h"
+
 static void styleRoom(int key){
  if(key==13||!key){
  #define BED(i) skin(i,SKIN##i,bedColor)
@@ -53,7 +65,7 @@ static void featuresInit(void){
 #endif
  // The 96x96 item icons occupy y=880, so keep the book page clear of them.
  putImage(BOOKIMG,800,736,146,182,PAGE);
- putImage(TOASTIMG,324,736,160,32,TOAST);
+
  for(int i=0;i<4;i++)putImage(DISCIMG+i,324+16*i,770,16,16,DISCS+1024*i);
  for(int i=0;i<2;i++)glTexSubImage2D(GL_TEXTURE_2D,0,16+200*i,984,200,20,GL_RGBA,GL_UNSIGNED_BYTE,BUTTONS+i*16000);
  itemInit();styleRoom(0);
@@ -123,7 +135,7 @@ static void showBook(void){
  }
  snprintf(b,sizeof b,"%d / 4",bookPage+1);bookLine(b,525);
  }
- hintLine("L / R  Листать     B  Назад",660);
+ keyHints("L / R  Листать     B  Назад",660);
 }
 static void changeSetting(int step){
  int i=setting,*v=options[i];if(i==23||i==26)return;
@@ -148,50 +160,92 @@ static const char*choice(int i,char*b){
  }
 }
 static void drawSettings(void){
- label("Настройки",42,0,~0u);
+ menuTitle("Настройки",TABLE_ITEM,42);
  const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM};
- rectangle(90,107,1100,64,rgba(175,12,10,14));
+ enderFrame(90,105,1100,68,2,false);
  for(int k=0;k<5;k++){
   int x=90+220*k;int active=k==settingsPage;
   int start=x+(221-textWidth(settingTabs[k])-47)/2;
   if(active){
-   rectangle(x,107,221,61,rgba(53,255,255,255));
-   rectangle(x,167,221,4,rgb(255,229,118));
+   rectangle(x+6,111,208,56,rgb(42,28,57));
+   rectangle(x+6,163,208,4,rgb(177,103,229));
   }
   sprite(icons[k],start,120,36,36);
-  textAt(settingTabs[k],start+47,124,active?rgb(255,236,159):rgb(204,204,204));
+  textAt(settingTabs[k],start+47,124,active?menuInk(true):menuAccent());
  }
  for(int r=0;r<rowCount();r++){
   int i=tabKeys[settingsPage][r],y=(rowCount()==6?196:230)+r*(rowCount()==6?66:76);
   int on=i==setting,slider=i==8||i==10||i==12||i==24||i==25;
   char b[24];const char*val=choice(i,b);
-  panel(on?200:0,200,20,3,3,250,y,780,60);
+  enderFrame(250,y,780,60,2,on);
   if(slider){
    int low=i==12?25:i==24?50:i==25?30:0;
    int x=654+248*(*options[i]-low)/(limits[i]-low);
-   rectangle(652,y+25,276,10,rgb(40,40,40));
-   rectangle(654,y+27,x-642,6,rgb(135,213,74));
-   panel(on?200:0,200,20,3,2,x,y+14,24,32);
+   rectangle(652,y+24,276,12,rgb(31,63,61));
+   rectangle(654,y+27,x-642,6,menuAccent());
+   rectangle(x,y+16,24,28,rgb(8,10,18));
+   rectangle(x+3,y+19,18,22,on?rgb(255,206,71):rgb(88,153,141));
+   rectangle(x+3,y+19,18,4,on?rgb(255,246,170):menuAccent());
   }
   if(settingsPage==3){
    int icon=i==13?BED_ITEM:i==14?BOX_ITEM:i==15?CAT_ITEM:i==16?WOOD_ITEM:i==17?PAINTING_ITEM:DISCIMG+track%4;
 
    sprite(icon,270,y+12,36,36);
   }
-  textAt(keys[i],settingsPage==3?324:279,y+15,on?rgb(255,255,160):~0u);
-  if(slider)textAt(val,1010-textWidth(val),y+15,~0u);
+  textAt(keys[i],settingsPage==3?324:279,y+15,menuInk(on));
+  if(slider)textAt(val,1010-textWidth(val),y+15,menuAccent());
   else{
-   textAt(val,i==26?1010-textWidth(val):866-textWidth(val)/2,y+15,~0u);
+   textAt(val,i==26?1010-textWidth(val):866-textWidth(val)/2,y+15,menuAccent());
    if(on&&i!=23&&i!=26){textAt("<",731,y+15,rgb(255,255,160));textAt(">",984,y+15,rgb(255,255,160));}
   }
  }
- hintLine(saveError?"Ошибка записи на SD":settingsPage==4?"Y  Удерживать для просмотра     A  Выбрать     B  Сохранить":"L / R  Раздел      Вверх / вниз  Выбор      Влево / вправо  Изменить      B  Сохранить",652);
+ keyHints(saveError?"Ошибка записи на SD":settingsPage==4?"Y  Удерживать для просмотра     A  Выбрать     B  Сохранить":"L / R  Раздел      Вверх / вниз  Выбор      Влево / вправо  Изменить      B  Сохранить",652);
+}
+// Use the position from the last rendered frame, including mid-scroll selections.
+typedef struct {Entry *entry;int x,y,size;} LaunchOrigin;
+static LaunchOrigin visibleCover,launchOrigin;
+static void beginLaunch(Entry *e,int hb){
+ launchOrigin=visibleCover.entry==e?visibleCover:(LaunchOrigin){e,640,310,160};
+ launchEntry=e;launchAge=0;launchHB=hb;
+}
+static float launchCurve(float n){
+ n=clamp(n,0,1);return n*n*(3-2*n);
 }
 static void drawLaunch(void){
  if(!launchEntry)return;
- float t=clamp(launchAge/.48f,0,1),p=t*t*(3-2*t);
- int size=158+110*p,slot=slotOf(launchEntry);
- rectangle(0,0,1280,720,rgba(244*p,10,7,15));
- sprite(slot<0?hotItem(launchHB?8:0):NIMG+256+slot,640-size/2,330-size/2,size,size);
- if(t>.55f){label(launchEntry->name,500,0,~0u);sprite(BAR+2,458,574,364,10);quadPart(BAR+3,458,574,364,10,t);}
+ float t=clamp(launchAge/.48f,0,1),move=launchCurve(t/.68f);
+ // Let the cover lift clear of its old slot, then collapse into a single spark.
+ float shrink=launchCurve((t-.53f)/.37f);
+ int side=(launchOrigin.size+(208-launchOrigin.size)*move)*(1-shrink);
+ int x=launchOrigin.x+(640-launchOrigin.x)*move;
+ int y=launchOrigin.y+(360-launchOrigin.y)*move-52*4*move*(1-move);
+ rectangle(0,0,1280,720,rgba(255*launchCurve(t/.78f),7,9,16));
+ // Stagger the pixel columns at the edges of the closing iris.
+ for(int i=0;i<40;i++){
+  float dx=fabsf(i-19.5f)/20.f;
+  int h=24*(int)(15*launchCurve((t+.17f*dx-.17f+.018f*(i*17%5))/.8f));
+  rectangle(i*32,0,32,h,rgb(5,6,11));
+  rectangle(i*32,720-h,32,h,rgb(5,6,11));
+ }
+ for(int i=0;i<22;i++){
+  float phase=clamp((t-.1f-.014f*(i%8))/.75f,0,1);
+  int r=5*sinf(phase*PI);
+  if(!r)continue;
+  float angle=i*2.4f,dist=(85+phase*(90+i%5*23))*(1-shrink);
+  int px=x+dist*cosf(angle),py=y+dist*sinf(angle);
+  U c=i%3==0?rgb(255,218,112):launchHB?rgb(189,108,245):menuAccent();
+  rectangle(px-r,py-r,2*r,2*r,c);
+ }
+ if(side>2){
+  int slot=slotOf(launchEntry);
+  rectangle(x-side/2-3,y-side/2-3,side+6,side+6,rgb(13,22,28));
+  sprite(slot<0?hotItem(launchHB?8:0):NIMG+256+slot,x-side/2,y-side/2,side,side);
+ }
+ float spark=launchCurve((t-.72f)/.14f)*(1-launchCurve((t-.86f)/.14f));
+ int r=36*spark;
+ if(r){
+  rectangle(640-r,356,2*r,8,menuAccent());
+  rectangle(636,360-r,8,2*r,menuAccent());
+  rectangle(640-r/3,360-r/3,2*(r/3),2*(r/3),~0u);
+ }
 }
