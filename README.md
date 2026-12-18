@@ -8,11 +8,14 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.13
+## What's new in HOME 0.23.17
 
-Hold **ZL** and press **+** to close the suspended game. When selecting another game, press **A** to close the current one and launch your selection, or **B** to cancel. Unsaved progress is lost on close.
+- In the room, press **X** to close the suspended game. **A** confirms and **B** cancels. Save first to keep your progress.
+- In the chest, **X** opens layout, filtering, search, sorting and details. **ZL** opens actions for the selected game.
+- Change HUD visibility, time of day and smoothing at the crafting table.
+- A gold lightning bolt beside the battery percentage indicates charging.
 
-The taiga and desert have new scenery. Unlocking moves the camera from the window back into the room.
+In MineNX Toggle, press **A** to check for HOME 0.23.17, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
 
 ## HOME 0.23.11
 
@@ -22,8 +25,6 @@ The taiga and desert have new scenery. Unlocking moves the camera from the windo
 - Book pages use solid ink at every interface opacity. All 32 bed and shulker icons have been corrected.
 - The jukebox has ten tracks. Adding a favorite no longer plays the achievement sound.
 - **+** resumes a suspended game and otherwise leaves HOME open. The shulker box now offers locally saved news and the system friend list.
-
-In MineNX Toggle, press **A** to check for HOME 0.23.13, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
 
 <details>
 <summary>HOME 0.23.10</summary>
@@ -43,7 +44,7 @@ In MineNX Toggle, press **A** to check for HOME 0.23.13, **A** to install, then 
 
 ## Install
 
-[MineNX HOME 0.23.13](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.13-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.17](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.17-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and backup status](docs/screenshots/toggle.png)
 
@@ -84,7 +85,7 @@ Toggle checks the archive size and SHA-256 against [updates/home.txt](updates/ho
 
 The screenshots use the 1280×720 desktop preview of MineNX. Console readings are examples.
 
-Use **L / R**, the D-pad or the left stick to select an object. Look around with the right stick. Press **A** to interact, **B** to go back or **X** in the room to hide the hotbar and hints.
+Use **L / R**, the D-pad or the left stick to select an object. Look around with the right stick. Press **A** to interact and **B** to go back. In the room, **X** offers to close the running game.
 
 | Object | What it does |
 | --- | --- |
@@ -104,16 +105,13 @@ Use **L / R**, the D-pad or the left stick to select an object. Look around with
 | --- | --- |
 | ![Selected game in the carousel with a favorite marker](docs/screenshots/carousel.jpg) | ![Three rows of slots in a large chest](docs/screenshots/grid.jpg) |
 
-These examples use demo covers made from MineNX scenes. Your Switch shows your installed games. The carousel wraps around. Click the **right stick** to switch layouts. Set the default at the crafting table under **Интерфейс → Вид библиотеки** (Interface → Library layout).
+These examples use demo covers made from MineNX scenes. Your Switch shows your installed games. The carousel wraps around. Press **X** for library options. Set the default at the crafting table under **Интерфейс → Вид библиотеки** (Interface → Library layout).
 
 | Control | Action |
 | --- | --- |
 | **A** | Launch a game. Press **B** during the launch animation to cancel |
-| **Y** / **X** | Toggle a favorite / show only favorites |
-| **ZL** | Open the game menu to pin a game or choose a custom cover |
-| Click the **left stick** | Show or hide details |
-| **−** in the grid | Search by title. **B** clears the search |
-| **ZR** in the grid | Sort by Switch order, title, recent play or playtime |
+| **X** | Choose layout, favorites filter, search, sorting or game details |
+| **ZL** | Add a favorite, pin a game or change its cover |
 | **L / R** in the grid | Change pages |
 
 **Custom covers.** Place a JPEG up to 512 KiB in `sdmc:/config/MineNX/covers/`. Use the 16-digit uppercase hexadecimal Title ID followed by `.jpg`. Select the game and choose **ZL → Обложка SD** (SD cover). If the file is missing, MineNX shows the expected path. Choose **Снять обложку** (Remove cover) to restore the default.
@@ -170,7 +168,7 @@ At the crafting table, switch tabs with **L / R**, select rows with **Up / Down*
 
 | Tab | Settings |
 | --- | --- |
-| Graphics | Time of day, cherry petals, texture smoothing and weather. **ZR** in the room toggles smoothing |
+| Graphics | Time of day, cherry petals, texture smoothing and weather |
 | Interface | Hotbar and hints, FPS counter, camera sensitivity (25–200%), library layout, animation speed (50–200%) and opacity (30–100%) |
 | Audio | Interface sounds, background music, master volume and rain volume |
 | Room | Bed, shulker box, cat coat, wall wood, painting and record |
@@ -185,7 +183,7 @@ At the crafting table, switch tabs with **L / R**, select rows with **Up / Down*
 
 The shulker box offers eShop, Album, Controllers, sleep, user selection and the Console tab. News reads up to 64 locally stored articles. Use **L / R** to change articles and **Up / Down** to scroll. Friends opens the system friend list. The full Nintendo Switch Online app and the original System Settings menu are unavailable.
 
-Press **+** to resume a suspended game. With no suspended game, **+** does nothing. Open hbmenu from the Ender chest. To close a suspended game, in HOME 0.23.13 hold **ZL** and press **+**, then confirm with **A** or cancel with **B**. Selecting another game offers to close the current one and waits for confirmation from CardsNX before launching it. **Unsaved progress will be lost.**
+Select the running game in the chest to resume it. Open hbmenu from the Ender chest. To close a suspended game from the room, press **X**, then confirm with **A** or cancel with **B**. Selecting another game offers to close the current one and waits for confirmation from CardsNX before launching it. **Unsaved progress will be lost.**
 
 ## Restore HOME
 
@@ -213,11 +211,14 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.13
+## Что нового в HOME 0.23.17
 
-Удерживайте **ZL** и нажмите **+**, чтобы закрыть приостановленную игру. При выборе другой игры нажмите **A**, чтобы закрыть текущую и запустить выбранную, или **B** для отмены. При закрытии теряется несохранённый прогресс.
+- В комнате нажмите **X**, чтобы закрыть приостановленную игру. **A** подтверждает действие, **B** отменяет. Перед закрытием сохраните прогресс.
+- В сундуке **X** открывает выбор вида, фильтр, поиск, сортировку и сведения. **ZL** открывает действия с выбранной игрой.
+- Видимость интерфейса, время суток и сглаживание настраиваются на верстаке.
+- Во время зарядки рядом с процентом батареи появляется золотая молния.
 
-За окном обновлены тайга и пустыня. При разблокировке камера плавно возвращается от окна в комнату.
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.17, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
 
 ## HOME 0.23.11
 
@@ -226,9 +227,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - Картина открывает карусель с альбомом и тремя картинами для стены. У кровати осталось вертикальное меню питания.
 - Текст в книге читается при любой прозрачности интерфейса. Исправлены 32 иконки кроватей и шалкеров.
 - В проигрывателе десять треков. Добавление игры в избранное больше не сопровождается звуком достижения.
-- **+** возвращает в приостановленную игру. Если игры нет, HOME остаётся открытым. В шалкере доступны сохранённые новости и системный список друзей.
-
-В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.13, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
+- Чтобы вернуться в игру, выберите её в сундуке. Если игры нет, HOME остаётся открытым. В шалкере доступны сохранённые новости и системный список друзей.
 
 <details>
 <summary>HOME 0.23.10</summary>
@@ -248,7 +247,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.23.13](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.13-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.17](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.17-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
@@ -289,7 +288,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 > Скриншоты получены на компьютере в режиме предпросмотра MineNX при разрешении 1280×720. Показания консоли в предпросмотре условные.
 
-Переключайте предметы кнопками **L / R**, крестовиной или левым стиком. Правый стик поворачивает камеру. Нажмите **A**, чтобы взаимодействовать с предметом, и **B**, чтобы вернуться. Для чистого вида из окна нажмите **X** в комнате — хотбар и подсказки скроются.
+Переключайте предметы кнопками **L / R**, крестовиной или левым стиком. Правый стик поворачивает камеру. Нажмите **A**, чтобы взаимодействовать с предметом, и **B**, чтобы вернуться. В комнате **X** предлагает закрыть запущенную игру.
 
 | Предмет | Что можно сделать |
 | --- | --- |
@@ -311,16 +310,13 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 На этих двух кадрах показана демонстрационная библиотека с обложками из MineNX. На Switch список заполняется установленными играми.
 
-Карусель можно листать по кругу. Нажмите **правый стик**, чтобы перейти к сетке или обратно. Вид по умолчанию выбирается на верстаке в разделе **Интерфейс → Вид библиотеки**.
+Карусель можно листать по кругу. Нажмите **X**, чтобы открыть параметры библиотеки. Вид по умолчанию выбирается на верстаке в разделе **Интерфейс → Вид библиотеки**.
 
 | Кнопка | В библиотеке |
 | --- | --- |
 | **A** | Запустить выбранную игру. Чтобы отменить запуск, нажмите **B** во время анимации |
-| **Y** / **X** | Добавить игру в избранное или убрать из него / показать только избранное |
-| **ZL** | Открыть меню игры, закрепить её в начале списка или выбрать свою обложку |
-| Нажатие **левого стика** | Показать или скрыть подробности |
-| **−** в сетке | Искать по названию. **B** очищает поиск |
-| **ZR** в сетке | Выбрать порядок Switch, сортировку по названию, недавним запускам или времени игры |
+| **X** | Вид библиотеки, фильтр избранного, поиск, сортировка и сведения |
+| **ZL** | Добавить игру в избранное, закрепить или изменить обложку |
 | **L / R** в сетке | Перейти на соседнюю страницу |
 
 **Своя обложка.** Положите JPEG до 512 КиБ в `sdmc:/config/MineNX/covers/`. Имя файла — 16 цифр шестнадцатеричного Title ID с буквами в верхнем регистре и расширением `.jpg`. Выберите игру и нажмите **ZL → Обложка SD**. Если файла нет, MineNX покажет ожидаемый путь. Вернуть стандартную картинку можно через **Снять обложку**.
@@ -377,7 +373,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 | Вкладка | Параметры |
 | --- | --- |
-| Графика | Время суток, лепестки сакуры, сглаживание текстур и погода. В комнате **ZR** переключает сглаживание |
+| Графика | Время суток, лепестки сакуры, сглаживание текстур и погода |
 | Интерфейс | Хотбар и подсказки, счётчик FPS, чувствительность камеры от 25 до 200%, вид библиотеки, скорость анимаций от 50 до 200% и непрозрачность от 30 до 100% |
 | Звук | Звуки интерфейса, фоновая музыка, общая громкость и громкость дождя |
 | Комната | Кровать, шалкер, окрас кота, дерево стен, картина и пластинка |
@@ -392,7 +388,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 В шалкере доступны eShop, альбом, контроллеры, сон, выбор пользователя и вкладка «Консоль». «Новости» читают до 64 статей из памяти консоли. **L / R** переключают статьи, вверх и вниз прокручивают текст. «Друзья» открывают системный список друзей. Полное приложение Nintendo Switch Online и штатное меню системных настроек недоступны.
 
-**+** возвращает в приостановленную игру. Если игры нет, кнопка ничего не делает. Для перехода в hbmenu используйте эндер-сундук. Чтобы закрыть приостановленную игру, в HOME 0.23.13 удерживайте **ZL** и нажмите **+**, затем подтвердите кнопкой **A** или отмените кнопкой **B**. При выборе другой игры MineNX предложит закрыть текущую и дождётся подтверждения от CardsNX перед запуском. Несохранённые данные игры будут потеряны.
+Чтобы вернуться в игру, выберите её в сундуке. Для перехода в hbmenu используйте эндер-сундук. Чтобы закрыть приостановленную игру из комнаты, нажмите **X**, затем подтвердите кнопкой **A** или отмените кнопкой **B**. При выборе другой игры MineNX предложит закрыть текущую и дождётся подтверждения от CardsNX перед запуском. Несохранённые данные игры будут потеряны.
 
 ## Восстановление HOME
 

@@ -32,7 +32,7 @@ export PATH="$DEVKITPRO/tools/bin:$PATH"
 curl -fL https://github.com/Adamqqaa/PersonaNX/releases/download/v2.0/PersonaNX-HOME.zip -o persona-home.zip
 (cd home && bash build.sh)
 bash toggle/build.sh
-python3 toggle/package.py 0.23.13 persona-home.zip
+python3 toggle/package.py 0.23.17 persona-home.zip
 python3 toggle/manifest.py
 bash toggle/test.sh
 bash toggle/test-self.sh
@@ -96,7 +96,7 @@ export PATH="$DEVKITPRO/tools/bin:$PATH"
 curl -fL https://github.com/Adamqqaa/PersonaNX/releases/download/v2.0/PersonaNX-HOME.zip -o persona-home.zip
 (cd home && bash build.sh)
 bash toggle/build.sh
-python3 toggle/package.py 0.23.13 persona-home.zip
+python3 toggle/package.py 0.23.17 persona-home.zip
 python3 toggle/manifest.py
 bash toggle/test.sh
 bash toggle/test-self.sh
