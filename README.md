@@ -8,7 +8,13 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.11
+## What's new in HOME 0.23.13
+
+Hold **ZL** and press **+** to close the suspended game. When selecting another game, press **A** to close the current one and launch your selection, or **B** to cancel. Unsaved progress is lost on close.
+
+The taiga and desert have new scenery. Unlocking moves the camera from the window back into the room.
+
+## HOME 0.23.11
 
 - MineNX shows the lock screen at startup and on wake. Press any button to unlock.
 - Open **System Settings** in the shulker box or **Console** at the crafting table. Press **B** to return.
@@ -17,7 +23,7 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 - The jukebox has ten tracks. Adding a favorite no longer plays the achievement sound.
 - **+** resumes a suspended game and otherwise leaves HOME open. The shulker box now offers locally saved news and the system friend list.
 
-In MineNX Toggle, press **A** to check for HOME 0.23.11, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
+In MineNX Toggle, press **A** to check for HOME 0.23.13, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.3 is ready to use.
 
 <details>
 <summary>HOME 0.23.10</summary>
@@ -37,7 +43,7 @@ In MineNX Toggle, press **A** to check for HOME 0.23.11, **A** to install, then 
 
 ## Install
 
-[MineNX HOME 0.23.11](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.11-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.13](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.13-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and backup status](docs/screenshots/toggle.png)
 
@@ -179,7 +185,7 @@ At the crafting table, switch tabs with **L / R**, select rows with **Up / Down*
 
 The shulker box offers eShop, Album, Controllers, sleep, user selection and the Console tab. News reads up to 64 locally stored articles. Use **L / R** to change articles and **Up / Down** to scroll. Friends opens the system friend list. The full Nintendo Switch Online app and the original System Settings menu are unavailable.
 
-Press **+** to resume a suspended game. With no suspended game, **+** does nothing. Open hbmenu from the Ender chest. To close a suspended game, hold **ZL** and press **+** twice within four seconds. **Unsaved progress will be lost.**
+Press **+** to resume a suspended game. With no suspended game, **+** does nothing. Open hbmenu from the Ender chest. To close a suspended game, in HOME 0.23.13 hold **ZL** and press **+**, then confirm with **A** or cancel with **B**. Selecting another game offers to close the current one and waits for confirmation from CardsNX before launching it. **Unsaved progress will be lost.**
 
 ## Restore HOME
 
@@ -207,7 +213,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.3](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.3/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.11
+## Что нового в HOME 0.23.13
+
+Удерживайте **ZL** и нажмите **+**, чтобы закрыть приостановленную игру. При выборе другой игры нажмите **A**, чтобы закрыть текущую и запустить выбранную, или **B** для отмены. При закрытии теряется несохранённый прогресс.
+
+За окном обновлены тайга и пустыня. При разблокировке камера плавно возвращается от окна в комнату.
+
+## HOME 0.23.11
 
 - Экран блокировки появляется при включении и пробуждении. Для разблокировки нажмите любую кнопку.
 - Откройте **Системные настройки** в шалкере или **Консоль** на верстаке. Нажмите **B** для возврата.
@@ -216,7 +228,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - В проигрывателе десять треков. Добавление игры в избранное больше не сопровождается звуком достижения.
 - **+** возвращает в приостановленную игру. Если игры нет, HOME остаётся открытым. В шалкере доступны сохранённые новости и системный список друзей.
 
-В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.11, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.13, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.3, заменять NRO не нужно.
 
 <details>
 <summary>HOME 0.23.10</summary>
@@ -236,7 +248,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.23.11](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.11-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.13](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.13-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и состоянием резервной копии](docs/screenshots/toggle.png)
 
@@ -380,7 +392,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 В шалкере доступны eShop, альбом, контроллеры, сон, выбор пользователя и вкладка «Консоль». «Новости» читают до 64 статей из памяти консоли. **L / R** переключают статьи, вверх и вниз прокручивают текст. «Друзья» открывают системный список друзей. Полное приложение Nintendo Switch Online и штатное меню системных настроек недоступны.
 
-**+** возвращает в приостановленную игру. Если игры нет, кнопка ничего не делает. Для перехода в hbmenu используйте эндер-сундук. Чтобы закрыть приостановленную игру, удерживайте **ZL** и дважды нажмите **+** в течение четырёх секунд. Несохранённые данные игры будут потеряны.
+**+** возвращает в приостановленную игру. Если игры нет, кнопка ничего не делает. Для перехода в hbmenu используйте эндер-сундук. Чтобы закрыть приостановленную игру, в HOME 0.23.13 удерживайте **ZL** и нажмите **+**, затем подтвердите кнопкой **A** или отмените кнопкой **B**. При выборе другой игры MineNX предложит закрыть текущую и дождётся подтверждения от CardsNX перед запуском. Несохранённые данные игры будут потеряны.
 
 ## Восстановление HOME
 

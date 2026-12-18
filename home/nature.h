@@ -48,9 +48,9 @@ static void beeWing(Bee b,int side,float flap){
 static void gardenBee(void){
  if(cy<=0||dark>.75f||rain>.8f)return;
  float t=seconds*.37f,day=ease(1-dark/.75f)*ease(1-rain/.8f);
- float angle=atan2f(1.95f*cosf(t),.68f*cosf(2*t+.45f));
- Bee b={1.95f*sinf(t)+3*(1-day),1.99f+.32f*sinf(t*2+.6f)+.09f*sinf(4*seconds),
- -7.05f+.34f*sinf(2*t+.45f),cosf(angle),sinf(angle),.054f,(int)(255*day)};
+ float angle=atan2f(1.45f*cosf(t),.68f*cosf(2*t+.45f));
+ Bee b={2.9f+1.45f*sinf(t)+3*(1-day),1.72f+.32f*sinf(t*2+.6f)+.09f*sinf(4*seconds),
+ -9.35f+.34f*sinf(2*t+.45f),cosf(angle),sinf(angle),.054f,(int)(255*day)};
  float dx=cam.x-b.x,dz=cam.z-b.z;
  float x=(dx*b.c-dz*b.s)/b.scale,z=(dx*b.s+dz*b.c)/b.scale,y=(cam.y-b.y)/b.scale;
  float flap=.49f+.79f*sinf(seconds*48);

@@ -1,5 +1,10 @@
 // MineNX HOME, 2026-12-17. CardsNX 2.2 SMI layout, see switchu/smi_protocol.hpp.
-static u64 suspended;
+static u64 suspended,closeTarget,nextTitle,closeDeadline;
+enum { CloseIdle, ClosePrompt, CloseWaiting, CloseDone };
+static int closeState;
+static void promptClose(u64 next){
+ closeTarget=suspended;nextTitle=next;closeState=ClosePrompt;
+}
 static bool startLocked;
 static void readStartup(void){
  AppletStorage s;
@@ -57,9 +62,16 @@ static void pollHome(void){
   appletStorageClose(&s);
   if(R_FAILED(rc)||n.magic!=0x53574E54)continue;
   if(n.type==7)wakeRequest=1;
-  if(n.type==2)suspended=0;
-  if(n.type==3&&n.id)suspended=n.id;
-  if(n.type==11)showNotice("CardsNX не выполнил команду");
-  if(n.type==1&&suspended&&!locked&&!wakeRequest){homeCommand(2,0);break;}
+  if(n.type==2){
+   suspended=0;
+   if(closeState==CloseWaiting)closeState=CloseDone;
+   else closeState=CloseIdle;
+  }
+  if(n.type==3&&n.id){
+   suspended=n.id;
+   if(n.id!=closeTarget)closeState=CloseIdle;
+  }
+  if(n.type==11){closeState=CloseIdle;showNotice("CardsNX не выполнил команду");}
+  if(n.type==1&&suspended&&!closeState&&!locked&&!wakeRequest){homeCommand(2,0);break;}
  }
 }

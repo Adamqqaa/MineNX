@@ -489,7 +489,7 @@ static void tick(float dt,float rx,float ry){
  if(helpTime>0)helpTime-=dt;
  if(!opened&&(rx||ry))helpTime=2;
  if(launchEntry)launchAge+=dt;
- if(unlockFade>0)unlockFade=fmaxf(0,unlockFade-dt*3);
+ if(unlockFade>0)unlockFade=fmaxf(0,unlockFade-dt*animationPct/110.f);
  atmosphere(dt);playerTick(dt);
  if(toastAge>0)toastAge-=dt;
  float motion=dt*animationPct*.01f;
@@ -563,9 +563,13 @@ static void draw(void){
   direction=room?-2.35619449f:0;p=room?-.048f:.11f;
   if(setting==26){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
  }
- if(locked){
-  cam=(Vec){0,2.19f,-3.22f};
-  direction=0;p=.045f;
+ if(locked||unlockFade>0){
+  float blend=locked?1.f:ease(unlockFade);
+  cam.x*=1-blend;
+  cam.y+=(2.19f-cam.y)*blend;
+  cam.z+=(-3.22f-cam.z)*blend;
+  direction=wrap(direction)*(1-blend);
+  p+=(.045f-p)*blend;
  }
  cy=cosf(direction);sy=sinf(direction);cp=cosf(p);sp=sinf(p);
 
@@ -593,7 +597,7 @@ static void draw(void){
  int k=zoom==0?sel:focus;
  if((zoom==0||zoom==1)&&k!=7&&k!=5&&k>=0&&k<9&&fabsf(wrap(yaw-yAngle(k)))<.00001f&&fabsf(pitch-pAngle(k))<.00001f)
   sector=17+k+(zoom==1?9:0);
- if(preview||locked)sector=16;
+ if(preview||locked||unlockFade>0)sector=16;
  unsigned offset=ranges[sector][0],inside=ranges[sector][2],outside=ranges[sector][1]-inside;
  P frame=view((P){-2.96f,2.5f,0,0,0});
  if(frame.z>-.73f&&fabsf(frame.x)<frame.z*1.01f+1.1f&&fabsf(frame.y)<frame.z*.57f+.92f)glDrawArrays(GL_TRIANGLES,COUNT*4,30);
@@ -687,7 +691,7 @@ int main(void){
   if(wakeRequest){travelling=0;wakeRequest=0;lockScreen();systemPoll();}
   if(locked){
    if(!held)readyUnlock=1;
-   if(readyUnlock&&down){locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
+   if(readyUnlock&&down){opened=false;grid=0;preview=0;zoom=0;aim(0);locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
    down=held=0;
   }
   if(down)helpTime=3;
@@ -712,7 +716,7 @@ int main(void){
   wasConnected=connected;}
   int mapModal=travelling;
   HidAnalogStickState left=padGetStickPos(&pad,0),right=padGetStickPos(&pad,1);
-  int context=locked||unlockFade>.75f||launchEntry?50:travelling?40:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
+  int context=locked||unlockFade>0||launchEntry?50:travelling?40:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
   int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
   int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
   int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
@@ -752,7 +756,7 @@ int main(void){
    audioSfx(SFX_CLICK);
   }
   preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
-  int modal=mapModal||preview||quick||contextEntry||locked||unlockFade>.75f;
+  int modal=mapModal||preview||quick||contextEntry||locked||unlockFade>0;
   if(quick||contextEntry){
    int v=pulse.y;
    int h=pulse.x;

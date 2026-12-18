@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.11"
+#define MINENX_VERSION "0.23.13"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -118,12 +118,12 @@ static void launchError(const char*prefix,Result rc){
 }
 static void launchGameId(uint64_t id){
  if(suspended==id&&id){homeCommand(2,0);return;}
- if(suspended){showNotice("Сначала завершите текущую игру");return;}
  NsApplicationView view;
  if(nsOK&&R_SUCCEEDED(nsGetApplicationView(&view,&id,1))&&view.application_id==id&&(view.flags&64)&&!(view.flags&128)&&!(view.flags&256)){
   showNotice("Вставьте картридж с игрой");return;
  }
  if(!id){showNotice("У этой игры нет идентификатора");return;}
+ if(suspended){promptClose(id);return;}
  if(!trace)save();
  homeCommand(1,id);
 }
@@ -432,9 +432,12 @@ static void hud(float a){
  for(int i=0;i<9;i++)sprite(hotItem(roomOrder[i]),bx+10+70*i,by+10,56,56);
  if(sel>=0)sprite(BAR+1,bx-4+70*roomSlot(sel),by-4,84,84);
  if(helpTime>0){
-  const char*hint=sel==7?"A  Приблизить    L / R  Блоки    X  Вид    +  Выход":"A  Открыть    ZL  Меню    L / R  Блоки    X  Вид    +  Выход";
+  const char*hint=sel==7?"A  Приблизить    L / R  Блоки    X  Вид":"A  Открыть    ZL  Меню    L / R  Блоки    X  Вид";
   if(sel==5)hint="A  Питание    Y  Карта мира    L / R  Блоки";else if(sel==3)hint="A  Альбом    Y  Сменить картину    L / R  Блоки";else if(sel==0)hint="A  Игры    Y  Цветы    ZL  Меню    L / R  Блоки    X  Вид";
   if(catHit&&sel<0)hint="L / R  Блоки    X  Вид";
+#ifdef __SWITCH__
+  if(suspended)hint="A  Открыть    +  Вернуться в игру    ZL и +  Закрыть игру";
+#endif
   hintStrip(hint,674);
  }
  }
@@ -501,7 +504,7 @@ static void tick(float dt,float rx,float ry){
  if(helpTime>0)helpTime-=dt;
  if(!opened&&(rx||ry))helpTime=2;
  if(launchEntry)launchAge+=dt;
- if(unlockFade>0)unlockFade=fmaxf(0,unlockFade-dt*3);
+ if(unlockFade>0)unlockFade=fmaxf(0,unlockFade-dt*animationPct/110.f);
  atmosphere(dt);playerTick(dt);
  if(toastAge>0)toastAge-=dt;
  float motion=dt*animationPct*.01f;
@@ -575,9 +578,13 @@ static void draw(void){
   direction=room?-2.35619449f:0;p=room?-.048f:.11f;
   if(setting==26){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
  }
- if(locked){
-  cam=(Vec){0,2.19f,-3.22f};
-  direction=0;p=.045f;
+ if(locked||unlockFade>0){
+  float blend=locked?1.f:ease(unlockFade);
+  cam.x*=1-blend;
+  cam.y+=(2.19f-cam.y)*blend;
+  cam.z+=(-3.22f-cam.z)*blend;
+  direction=wrap(direction)*(1-blend);
+  p+=(.045f-p)*blend;
  }
  cy=cosf(direction);sy=sinf(direction);cp=cosf(p);sp=sinf(p);
 
@@ -605,7 +612,7 @@ static void draw(void){
  int k=zoom==0?sel:focus;
  if((zoom==0||zoom==1)&&k!=7&&k!=5&&k>=0&&k<9&&fabsf(wrap(yaw-yAngle(k)))<.00001f&&fabsf(pitch-pAngle(k))<.00001f)
   sector=17+k+(zoom==1?9:0);
- if(preview||locked)sector=16;
+ if(preview||locked||unlockFade>0)sector=16;
  unsigned offset=ranges[sector][0],inside=ranges[sector][2],outside=ranges[sector][1]-inside;
  P frame=view((P){-2.96f,2.5f,0,0,0});
  if(frame.z>-.73f&&fabsf(frame.x)<frame.z*1.01f+1.1f&&fabsf(frame.y)<frame.z*.57f+.92f)glDrawArrays(GL_TRIANGLES,COUNT*4,30);
@@ -651,6 +658,17 @@ static void draw(void){
  }
  if(launchEntry&&!locked)drawLaunch();
  if(menusReady&&(locked||unlockFade>0))drawLock();
+#ifdef __SWITCH__
+ if(closeState&&!locked){
+  rectangle(0,0,1280,720,rgba(200,0,0,0));
+  enderFrame(230,212,820,280,4,true);
+  label(closeState==CloseWaiting?"Закрытие игры...":"Закрыть текущую игру?",262,0,menuInk(true));
+  if(closeState==ClosePrompt){
+   label("Несохранённый прогресс будет потерян",320,0,~0u);
+   hintStrip(nextTitle?"A  Закрыть и запустить выбранную игру     B  Отмена":"A  Закрыть игру     B  Отмена",408);
+  }
+ }
+#endif
  if(stats&&!locked){
  static const unsigned short digits[]={31599,11415,29671,29647,23497,31183,31215,29257,31727,31695};
  rectangle(14,12,98,36,rgb(20,20,28));
@@ -677,7 +695,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.11 main");
+ stage("0.23.13 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -704,15 +722,31 @@ int main(void){
   if(wakeRequest){travelling=0;wakeRequest=0;lockScreen();systemPoll();}
   if(locked){
    if(!held)readyUnlock=1;
-   if(readyUnlock&&down){locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
+   if(readyUnlock&&down){opened=false;grid=0;preview=0;newsOpen=0;zoom=0;aim(0);locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
    down=held=0;
   }
   if(down)helpTime=3;
-  static u64 closeUntil;
-  if(suspended && (held&HidNpadButton_ZL) && (down&HidNpadButton_Plus)){
-   if(closeUntil>now){homeCommand(3,0);closeUntil=0;}
-   else{closeUntil=now+armGetSystemTickFreq()*4;showNotice("Ещё раз ZL и + для закрытия игры без сохранения");}
-   down=0;
+  if(closeState==CloseDone&&!locked){
+   closeState=CloseIdle;
+   if(nextTitle&&!suspended)launchGameId(nextTitle);
+   else showNotice("Игра закрыта");
+   if(quitRequested)break;
+   down=held=0;
+  }
+  if(closeState&&!locked){
+   if(closeState==ClosePrompt){
+    if(down&HidNpadButton_B)closeState=CloseIdle;
+    else if(down&HidNpadButton_A){
+     if(suspended==closeTarget&&homeCommand(3,0)){
+      closeState=CloseWaiting;closeDeadline=now+armGetSystemTickFreq()*15;
+     }else closeState=CloseIdle;
+    }
+   }else if(closeState==CloseWaiting&&now>=closeDeadline){
+    closeState=CloseIdle;showNotice("Нет подтверждения закрытия от CardsNX");
+   }
+   down=held=0;
+  }else if(suspended&&(held&HidNpadButton_ZL)&&(down&HidNpadButton_Plus)){
+   promptClose(0);down=held=0;
   }
   if(down&HidNpadButton_Plus){
    if(suspended)homeCommand(2,0);
@@ -739,7 +773,7 @@ int main(void){
   wasConnected=connected;}
   int mapModal=travelling;
   HidAnalogStickState left=padGetStickPos(&pad,0),right=padGetStickPos(&pad,1);
-  int context=locked||unlockFade>.75f||launchEntry?50:travelling?40:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
+  int context=locked||unlockFade>0||launchEntry?50:travelling?40:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
   int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
   int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
   int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
@@ -781,7 +815,7 @@ int main(void){
    audioSfx(SFX_CLICK);
   }
   preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
-  int modal=mapModal||preview||quick||contextEntry||locked||unlockFade>.75f;
+  int modal=closeState||mapModal||preview||quick||contextEntry||locked||unlockFade>0;
   if(quick||contextEntry){
    int v=pulse.y;
    int h=pulse.x;

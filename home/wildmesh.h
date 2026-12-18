@@ -4,6 +4,6 @@
 #define RIGHT0 588,36
 #define RIGHT1 624,72
 #define RUNNER 696,192
-#define TAIGA 888,2736
-#define DESERT 3624,1224
-#define WILD_COUNT 4848
+#define TAIGA 888,2520
+#define DESERT 3408,1704
+#define WILD_COUNT 5112
