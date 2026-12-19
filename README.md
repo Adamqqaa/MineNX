@@ -8,13 +8,21 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.20
+## What's new in HOME 0.23.21
+
+The jukebox can now find and download music by itself. Press **ZL** on the jukebox to open the Music menu, choose **Search** and type a title or artist. Press **A** on a result to download and play it, or **X** to only download it. Files are saved in `sdmc:/switch/MineNX/music/Downloads/` and appear in the **Downloads** playlist.
+
+Search uses the free Openverse catalogue of Jamendo tracks. It needs no account and no VPN. The catalogue contains freely licensed music rather than paid streaming catalogues. A `.txt` file with the artist, licence and source is saved next to every download.
+
+Playlists are created in the Music menu: choose **Playlists → New playlist**, select a playlist and press **X** to add a copy of the current song. **A** opens the selected playlist. Built-in records cannot be added to playlists.
+
+In MineNX Toggle, press **A** to check for HOME 0.23.21, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.4 is ready to use.
+
+## HOME 0.23.20
 
 The cherry grove now has flowers along the pond, floating petals and lanterns by the gate. Snowy peaks frame the taiga bridge, and stepped sandstone ridges rise behind the desert arch.
 
 Outdoor shadows are baked during the build. A softer glow around the sun and distance haze give the scenery more depth.
-
-In MineNX Toggle, press **A** to check for HOME 0.23.20, **A** to install, then **X** when you see **DONE** to restart. Your current Toggle 1.2.4 is ready to use.
 
 ## HOME 0.23.18
 
@@ -49,7 +57,7 @@ Select the running game in the carousel or grid. Press **A** to resume or **X** 
 
 ## Install
 
-[MineNX HOME 0.23.20](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.20-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.21](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.21-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -157,7 +165,13 @@ Choose clear skies, rain, changing weather or a thunderstorm. Thunder follows ea
 
 The jukebox includes *Beginning 2*, *Cat*, *Chirp*, *Stal*, *Sweden*, *Wet Hands*, *Minecraft*, *Dry Hands*, *Subwoofer Lullaby* and *Mice on Venus*. Put MP3, OGG or WAV files in `sdmc:/switch/MineNX/music/`. Each immediate subfolder becomes a playlist.
 
-**L / R** change tracks, **A** pauses or resumes, **X** switches playlists and **Y** cycles through loop, repeat one and shuffle.
+Press **ZL** on the jukebox to open the **Music** menu. **Search** looks up freely licensed tracks in the Openverse/Jamendo catalogue. Enter a title or artist, then press **A** to download and play a result or **X** to only download it. Files go to `sdmc:/switch/MineNX/music/Downloads/`. **Playlists** creates new folders with **New playlist**; press **X** on a playlist to copy the current song into it and **A** to open it. Built-in records cannot be added to playlists. Online search needs the internet but no account or VPN.
+
+| Music search | Playlists |
+| --- | --- |
+| ![Searching for КИНО](docs/screenshots/music-search.png) | ![Creating and choosing playlists](docs/screenshots/music-playlists.png) |
+
+**L / R** change tracks, **A** pauses or resumes, **X** switches playlists, **Y** cycles through loop, repeat one and shuffle and **ZL** opens the Music menu.
 
 ## Interface and Switch status
 
@@ -169,7 +183,7 @@ Press **ZL** in the room to adjust brightness and volume, control music, open Co
 
 The experience bar shows battery charge. The left and right redstone torches light up independently when the corresponding Joy-Con connects. Notifications appear when a controller or charger connects and when the battery is low.
 
-HOME 0.23.20 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
+HOME 0.23.21 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
 
 At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
 
@@ -218,13 +232,21 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.20
+## Что нового в HOME 0.23.21
+
+Музыкальный блок теперь сам ищет и скачивает песни. Нажмите **ZL** на проигрывателе, чтобы открыть меню **Музыка**, выберите **Поиск** и введите название или исполнителя. **A** на результате скачивает и сразу включает трек, **X** — только скачивает. Файлы сохраняются в `sdmc:/switch/MineNX/music/Downloads/` и появляются в плейлисте **Загрузки**.
+
+Поиск идёт по бесплатному каталогу Openverse (треки Jamendo). Аккаунт и VPN не нужны. В каталоге музыка со свободными лицензиями, а не платные стриминговые сервисы. Рядом с каждым файлом сохраняется `.txt` с исполнителем, лицензией и источником.
+
+Плейлисты создаются в меню **Музыка**: **Плейлисты → Новый плейлист**, затем выберите плейлист и нажмите **X**, чтобы добавить копию текущего трека. **A** открывает выбранный плейлист. Встроенные пластинки добавить нельзя.
+
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.21, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.4, заменять NRO не нужно.
+
+## HOME 0.23.20
 
 На берегах пруда в вишнёвой роще появились цветы, на воде — лепестки, а у ворот — фонари. За мостом в тайге видны заснеженные вершины, за аркой в пустыне — ступенчатые скалы из песчаника.
 
 Тени на земле рассчитываются при сборке. Мягкое свечение вокруг солнца и дымка вдали добавляют пейзажу глубины.
-
-В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.20, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки. Если у вас уже есть Toggle 1.2.4, заменять NRO не нужно.
 
 ## HOME 0.23.18
 
@@ -259,7 +281,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.23.20](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.20-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.21](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.21-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 
@@ -369,7 +391,13 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 В проигрывателе десять записей — *Beginning 2*, *Cat*, *Chirp*, *Stal*, *Sweden*, *Wet Hands*, *Minecraft*, *Dry Hands*, *Subwoofer Lullaby* и *Mice on Venus*. Для своей музыки создайте папку `sdmc:/switch/MineNX/music/` и скопируйте туда MP3, OGG или WAV. Вложенные папки первого уровня служат плейлистами.
 
-**L / R** переключают треки, **A** ставит музыку на паузу или продолжает воспроизведение, **X** меняет плейлист, **Y** выбирает воспроизведение по кругу, повтор трека или случайный порядок.
+**ZL** на проигрывателе открывает меню **Музыка**. **Поиск** ищет треки со свободными лицензиями в каталоге Openverse/Jamendo. Введите название или исполнителя, затем нажмите **A**, чтобы скачать и включить трек, или **X**, чтобы только скачать. Файлы сохраняются в `sdmc:/switch/MineNX/music/Downloads/`. В разделе **Плейлисты** кнопка **Новый плейлист** создаёт папку, **X** копирует текущий трек в выбранный плейлист, **A** открывает его. Встроенные пластинки добавить нельзя. Для онлайн-поиска нужен интернет, аккаунт и VPN не нужны.
+
+| Поиск музыки | Плейлисты |
+| --- | --- |
+| ![Поиск композиций КИНО](docs/screenshots/music-search.png) | ![Создание и выбор плейлистов](docs/screenshots/music-playlists.png) |
+
+**L / R** переключают треки, **A** ставит музыку на паузу или продолжает воспроизведение, **X** меняет плейлист, **Y** выбирает воспроизведение по кругу, повтор трека или случайный порядок, **ZL** открывает меню **Музыка**.
 
 ## Интерфейс и состояние Switch
 
@@ -381,7 +409,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 Полоска опыта показывает заряд батареи. Левый и правый красные факелы загораются независимо при подключении соответствующего Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
 
-HOME 0.23.20 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
+HOME 0.23.21 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 

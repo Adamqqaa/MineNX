@@ -67,7 +67,7 @@ static void player(void){
  int end=track+1;while(end<totalTracks&&groupOf[end]==g)end++;
  carousel(start,end-start,track-start+discOffset);
  if(!opened||zoom<.81f)return;
- carouselHeader(folders[g],DISCIMG+track%4,track-start,end-start);
+ carouselHeader(folderLabel(g),DISCIMG+track%4,track-start,end-start);
  if(musicOn)for(int i=0;i<3;i++){
   float t=fmodf(seconds*.65f+i*.33f,1);
   int x=762+i*20+6*sinf(t*5),y=200-t*58;U c=rgba(255*(1-t),255,205,88);
@@ -81,5 +81,9 @@ static void player(void){
  label(b,541,0,~0u);
  snprintf(b,sizeof b,"%s     %s",musicOn?tr("Играет"):tr("Пауза"),(const char*[]){tr("По кругу"),tr("Повтор трека"),tr("Вразброс")}[playMode]);
  label(b,588,0,rgb(255,234,138));
+#ifdef MINENX_HOME
+ if(!musicOpen)keyHints(tr("L / R  Трек    X  Плейлист    Y  Режим    ZL  Меню    A  Пауза / играть    B  Назад"),674);
+#else
  keyHints(tr("L / R  Трек    X  Плейлист    Y  Режим    A  Пауза / играть    B  Назад"),674);
+#endif
 }

@@ -6,6 +6,7 @@
 #else
 #define MUSIC_DIR "switch/MineNX/music"
 #endif
+#define MUSIC_DOWNLOADS "Downloads"
 #define RECORDS 256
 static char files[RECORDS][512],folders[32][160]={"Minecraft"};
 #include "playlist.h"
@@ -15,6 +16,7 @@ static const char*tracks[RECORDS]={BUILTIN_NAMES};
 static int totalTracks=BUILTINS,folderCount=1,groupOf[RECORDS],playMode,scannedMusic;
 static float songTime,songLength;
 static int playingIndex=-1;
+static int musicOpen;
 static int byName(const void*a,const void*b){return strcasecmp(a,b);}
 static void readFolder(const char*path,int group){
  DIR*d=opendir(path);if(!d)return;
@@ -44,6 +46,22 @@ static void scanMusic(void){
   if(start<totalTracks)snprintf(folders[folderCount++],160,"%.159s",de->d_name);
  }
  closedir(d);
+}
+// Re-scan after a playlist or download is written, keeping the current song.
+static void musicReload(void){
+ char keep[512]={0};int wasLocal=track>=BUILTINS;
+ if(track>=0&&track<totalTracks&&wasLocal)snprintf(keep,sizeof keep,"%s",files[track]);
+ totalTracks=BUILTINS;folderCount=1;strcpy(folders[0],"Minecraft");scannedMusic=0;
+ scanMusic();
+ if(wasLocal){
+  for(int i=BUILTINS;keep[0]&&i<totalTracks;i++)if(!strcmp(files[i],keep)){
+   track=i;if(playingIndex>=0)playingIndex=i;return;
+  }
+  track=0;if(playingIndex>=0)playingIndex=0;
+ }
+}
+static const char *folderLabel(int group){
+ return !strcmp(folders[group],MUSIC_DOWNLOADS)?tr("Загрузки"):folders[group];
 }
 static int songNext(int dir,int playlist){
  int g=groupOf[track];

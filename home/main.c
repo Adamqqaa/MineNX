@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.20"
+#define MINENX_VERSION "0.23.21"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -348,6 +348,7 @@ static const char *gameHints(void){
 }
 #include "inventory.h"
 #include "library_menu.h"
+#include "music.h"
 static void hud(float a){
  if(menusReady&&!region)gardenBee();
  motes(a);
@@ -379,7 +380,7 @@ static void hud(float a){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
   if(newsOpen){drawNews();return;}
-  if(focus==6){player();return;}
+  if(focus==6){if(musicOpen)musicDraw();else player();return;}
   if((focus<2||focus==3||focus==8)&&count){
    if(a<=.04f)return;
    carousel(0,count,slide);
@@ -720,7 +721,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.20 main");
+ stage("0.23.21 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -744,7 +745,7 @@ int main(void){
   u64 now=armGetSystemTick();float real=(float)(now-prev)/armGetSystemTickFreq();float dt=clamp(real,.001f,.1f);prev=now;
   elapsed+=real;frames++;if(elapsed>=.6f){fps=(int)clamp(frames/elapsed+.5f,0,99);elapsed=0;frames=0;}
   pollHome();if(quitRequested)break;
-  pollSkin(0);padUpdate(&pad);u64 down=padGetButtonsDown(&pad),held=padGetButtons(&pad);
+  pollSkin(0);musicPoll();padUpdate(&pad);u64 down=padGetButtonsDown(&pad),held=padGetButtons(&pad);
   if(wakeRequest){travelling=0;wakeRequest=0;lockScreen();systemPoll();}
   if(locked){
    if(!held)readyUnlock=1;
@@ -840,6 +841,7 @@ int main(void){
    clearNotice();row=0;
    if(contextEntry)contextEntry=NULL;
    else if(opened&&focus==0&&count)contextEntry=&entries[list[mod(indexGame,count)]];
+   else if(opened&&focus==6&&!musicOpen&&!locked){musicOpenMenu();down&=~HidNpadButton_ZL;}
    else if(!opened&&zoom<.02f){
     quick=!quick;
     if(quick)readBrightness();
@@ -847,8 +849,10 @@ int main(void){
    audioSfx(SFX_CLICK);
   }
   preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
-  int modal=libraryMenu||closeState||mapModal||preview||quick||contextEntry||locked||unlockFade>0;
-  if(quick||contextEntry){
+  int modal=libraryMenu||closeState||mapModal||preview||quick||contextEntry||musicOpen||locked||unlockFade>0;
+  if(musicOpen){
+   musicInput(down,pulse.y,shoulder);
+  }else if(quick||contextEntry){
    int v=pulse.y;
    int h=pulse.x;
    if(v||h){clearNotice();audioSfx(SFX_CLICK);}
@@ -919,6 +923,30 @@ int main(void){
  if(!initDisplay()){fprintf(stderr,"Display error %x\n",eglGetError());return 1;}
  if(!initGL()){fprintf(stderr,"GL init error %x %s\n",glGetError(),error);return 1;}
  fprintf(stderr,"%s\n",glGetString(GL_RENDERER));library();natureInit();catInit();featuresInit();wardrobeInit();audioInit();systemStart();
+ if(getenv("MUSIC")){
+  if(getenv("MUSIC_RU"))languageChoice=1;
+  FILE*f=fopen(getenv("MUSIC"),"rb");
+  if(f){
+   static char json[131072];size_t n=fread(json,1,sizeof json-1,f);fclose(f);json[n]=0;
+   onlineCount=musicParseTracks(json,onlineResults,MUSIC_SEARCH_LIMIT);
+  }
+  if(!onlineCount){
+   strcpy(onlineResults[0].title,"Последний герой Кино микс (Last hero)");
+   strcpy(onlineResults[0].artist,"UletarnO");strcpy(onlineResults[0].license,"by-nc-nd");
+   onlineResults[0].durationMs=211000;onlineCount=1;
+  }
+  night=weather=0;rain=dark=0;opened=0;zoom=0;helpTime=0;
+  aim(6);action();musicOpen=1;musicTab=0;musicRow=1;
+  capture("music_search.raw");
+  musicSearchBusy=1;onlineCount=0;musicRow=0;capture("music_loading.raw");
+  musicSearchBusy=0;onlineCount=3;onlineResults[1]=onlineResults[0];strcpy(onlineResults[1].title,"Перемен Кино микс (Change)");
+  onlineResults[2]=onlineResults[0];strcpy(onlineResults[2].title,"Мама (Кино Instr.)");
+  strcpy(musicPlaylistDirs[0],"Downloads");strcpy(musicPlaylistDirs[1],"Рок");strcpy(musicPlaylistDirs[2],"Для машины");
+  musicPlaylistDirCount=3;musicTab=1;musicRow=1;capture("music_playlists.raw");
+  musicDownloadBusy=1;atomic_store(&musicProgressBytes,1900000);atomic_store(&musicProgressTotal,3959609);
+  musicTab=0;musicRow=1;capture("music_progress.raw");musicDownloadBusy=0;
+  finishDisplay();return 0;
+ }
  aim(0);night=weather=0;capture("home.raw");helpTime=0;snapshot("hotbar.raw");
  aim(7);helpTime=0;capture("fireplace.raw");action();capture("watch.raw");opened=false;zoom=0;aim(0);
  climate(19,30,0);night=2;dark=clockDark;capture("sunset.raw");
