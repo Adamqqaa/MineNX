@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.21"
+#define MINENX_VERSION "0.23.22"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -721,7 +721,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.21 main");
+ stage("0.23.22 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){

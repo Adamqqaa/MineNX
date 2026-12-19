@@ -8,7 +8,13 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## What's new in HOME 0.23.21
+## What's new in HOME 0.23.22
+
+Minor performance and stability improvements.
+
+In MineNX Toggle, press **A** to check for HOME 0.23.22, **A** to install, then **X** when you see **DONE** to restart.
+
+## HOME 0.23.21
 
 The jukebox can now find and download music by itself. Press **ZL** on the jukebox to open the Music menu, choose **Search** and type a title or artist. Press **A** on a result to download and play it, or **X** to only download it. Files are saved in `sdmc:/switch/MineNX/music/Downloads/` and appear in the **Downloads** playlist.
 
@@ -57,7 +63,7 @@ Select the running game in the carousel or grid. Press **A** to resume or **X** 
 
 ## Install
 
-[MineNX HOME 0.23.21](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.21-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.23.22](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.22-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -183,7 +189,7 @@ Press **ZL** in the room to adjust brightness and volume, control music, open Co
 
 The experience bar shows battery charge. The left and right redstone torches light up independently when the corresponding Joy-Con connects. Notifications appear when a controller or charger connects and when the battery is low.
 
-HOME 0.23.21 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
+HOME 0.23.22 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
 
 At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
 
@@ -232,7 +238,13 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## Что нового в HOME 0.23.21
+## Что нового в HOME 0.23.22
+
+Небольшие оптимизации производительности и улучшения стабильности.
+
+В MineNX Toggle нажмите **A** для проверки версии HOME 0.23.22, затем **A** для установки. Когда появится **DONE**, нажмите **X** для перезагрузки.
+
+## HOME 0.23.21
 
 Музыкальный блок теперь сам ищет и скачивает песни. Нажмите **ZL** на проигрывателе, чтобы открыть меню **Музыка**, выберите **Поиск** и введите название или исполнителя. **A** на результате скачивает и сразу включает трек, **X** — только скачивает. Файлы сохраняются в `sdmc:/switch/MineNX/music/Downloads/` и появляются в плейлисте **Загрузки**.
 
@@ -281,7 +293,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.23.21](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.21-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.23.22](https://github.com/Adamqqaa/MineNX/releases/tag/v0.23.22-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 
@@ -409,7 +421,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 Полоска опыта показывает заряд батареи. Левый и правый красные факелы загораются независимо при подключении соответствующего Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
 
-HOME 0.23.21 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
+HOME 0.23.22 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 

@@ -1,7 +1,7 @@
 #pragma once
-// Minimal reader for the Openverse audio search result used by the jukebox.
-// Openverse is keyless, so the console can look up and download freely
-// licensed tracks without an account or a VPN.
+// Minimal reader for the Openverse audio search result used by the jukebox
+// as the fallback catalogue. Openverse is keyless, so the console can look
+// up and download freely licensed tracks without an account or a VPN.
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -19,6 +19,7 @@ typedef struct {
  char licenseVersion[24];
  char landing[320];
  char ext[8];
+ char source[32];
  int durationMs;
 } OnlineTrack;
 
@@ -231,6 +232,7 @@ static int musicParseTracks(const char *json,OnlineTrack *out,int max){
   if(!p)break;
   if(!track.ext[0])mj_extFromUrl(&track);
   if(track.url[0]&&!strncmp(track.url,"https://",8)&&track.ext[0]&&track.title[0]){
+   snprintf(track.source,sizeof track.source,"Openverse");
    if(count<max)out[count++]=track;else break;
   }
   p=mj_ws(p);

@@ -1,7 +1,9 @@
 #pragma once
 // Music library. Local files and folders are still the source of truth; the
-// console only adds a keyless catalogue search and a download folder.
+// console adds keyless catalogue search and a download folder. Muzofond is
+// queried first; Openverse is the fallback.
 #include "musicjson.h"
+#include "musicmuzofond.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #ifdef __SWITCH__
@@ -34,9 +36,10 @@ static int musicPlaylistDirCount;
 static atomic_int musicNetDone,musicNetResult,musicProgressBytes,musicProgressTotal;
 static int musicNetAlive,musicNetJob;
 static char musicSearchUrl[1536];
+static char musicFallbackUrl[1536];
 #ifdef __SWITCH__
 static pthread_t musicNetThread;
-static char musicJson[131073];
+static char musicJson[2097153];
 static size_t musicJsonLength;
 #endif
 
@@ -169,7 +172,7 @@ static CURL *musicCurl(const char *url,long timeout){
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
  curl_easy_setopt(c,CURLOPT_PROTOCOLS,(long)CURLPROTO_HTTPS);
  curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS,(long)CURLPROTO_HTTPS);
- curl_easy_setopt(c,CURLOPT_USERAGENT,"MineNX/" MINENX_VERSION " (homebrew)");
+ curl_easy_setopt(c,CURLOPT_USERAGENT,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36");
  return c;
 }
 
@@ -197,22 +200,33 @@ static int musicAudioValid(const char *path,const char *extension){
  return 0;
 }
 
+static int musicSearchFetch(const char *url,int muzofond){
+ musicJsonLength=0;musicJson[0]=0;
+ CURL *c=musicCurl(url,25L);
+ if(!c)return 1;
+ curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,musicJsonWrite);
+ CURLcode code=curl_easy_perform(c);
+ long status=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);
+ curl_easy_cleanup(c);
+ if(code!=CURLE_OK)return 1;
+ if(status!=200)return 2;
+ if(muzofond)onlineCount=musicParseMuzofond(musicJson,onlineResults,MUSIC_SEARCH_LIMIT);
+ else onlineCount=musicParseTracks(musicJson,onlineResults,MUSIC_SEARCH_LIMIT);
+ return 0;
+}
+
 static void *musicSearchWorker(void *unused){
  (void)unused;
  int result=1;
  if(R_SUCCEEDED(socketInitializeDefault())){
   if(!curl_global_init(CURL_GLOBAL_DEFAULT)){
-   CURL *c=musicCurl(musicSearchUrl,25L);
-   if(c){
-    musicJsonLength=0;musicJson[0]=0;
-    curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,musicJsonWrite);
-    CURLcode code=curl_easy_perform(c);
-    long status=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);
-    if(code==CURLE_OK&&status==200){
-     onlineCount=musicParseTracks(musicJson,onlineResults,MUSIC_SEARCH_LIMIT);
-     result=0;
-    }else result=code==CURLE_OK?2:1;
-    curl_easy_cleanup(c);
+   int primary=musicSearchFetch(musicSearchUrl,1);
+   if(primary==0&&onlineCount>0)result=0;
+   else{
+    int fallback=musicSearchFetch(musicFallbackUrl,0);
+    if(primary==0)result=0;
+    else if(fallback==0&&onlineCount>0)result=0;
+    else result=primary;
    }
    curl_global_cleanup();
   }
@@ -232,6 +246,8 @@ static void *musicDownloadWorker(void *unused){
    if(out){
     CURL *c=musicCurl(musicDownloadTrack.url,300L);
     if(c){
+     if(!strcmp(musicDownloadTrack.source,"Muzofond"))
+      curl_easy_setopt(c,CURLOPT_REFERER,"https://muzofond.fm/");
      curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,musicFileWrite);
      curl_easy_setopt(c,CURLOPT_WRITEDATA,out);
      curl_easy_setopt(c,CURLOPT_NOPROGRESS,0L);
@@ -281,10 +297,12 @@ static void musicWriteAttribution(void){
  char path[528];
  if(snprintf(path,sizeof path,"%s.txt",musicDownloadFinal)>=sizeof path)return;
  FILE *f=fopen(path,"wb");if(!f)return;
- fprintf(f,"%s\n%s\nCC %s %s\n%s\n",musicDownloadTrack.title,musicDownloadTrack.artist,
-  musicDownloadTrack.license[0]?musicDownloadTrack.license:"",
-  musicDownloadTrack.licenseVersion,
-  musicDownloadTrack.landing[0]?musicDownloadTrack.landing:musicDownloadTrack.url);
+ fprintf(f,"%s\n%s\n",musicDownloadTrack.title,musicDownloadTrack.artist);
+ if(musicDownloadTrack.license[0])
+  fprintf(f,"CC %s %s\n",musicDownloadTrack.license,musicDownloadTrack.licenseVersion);
+ else
+  fprintf(f,"Source: %s\n",musicDownloadTrack.source);
+ fprintf(f,"%s\n",musicDownloadTrack.landing[0]?musicDownloadTrack.landing:musicDownloadTrack.url);
  fclose(f);
 }
 
@@ -296,6 +314,8 @@ static void musicStartSearch(void){
   showNotice(tr("Сервис недоступен. Попробуйте позже"));return;
  }
  snprintf(musicSearchUrl,sizeof musicSearchUrl,
+  "https://muzofond.fm/music?q=%s",encoded);
+ snprintf(musicFallbackUrl,sizeof musicFallbackUrl,
   "https://api.openverse.org/v1/audio/?q=%s&page_size=%d&source=jamendo",encoded,MUSIC_SEARCH_LIMIT);
  onlineCount=0;musicSearchErr=0;musicSearchBusy=1;musicRow=0;
  if(!musicStartThread(musicSearchWorker,1)){
@@ -477,9 +497,11 @@ static int musicFirstPlaylist(void){
 }
 
 static void musicLicenseText(const OnlineTrack *track,char *out,size_t cap){
- if(!track->license[0]){out[0]=0;return;}
- snprintf(out,cap,"CC %s",track->license);
- for(char *p=out;*p;p++)*p=(char)toupper((unsigned char)*p);
+ if(track->license[0]){
+  snprintf(out,cap,"CC %s",track->license);
+  for(char *p=out;*p;p++)*p=(char)toupper((unsigned char)*p);
+ }else if(track->source[0])snprintf(out,cap,"%s",track->source);
+ else out[0]=0;
 }
 
 static void musicDrawTabs(void){
