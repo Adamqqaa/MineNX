@@ -8,6 +8,10 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
+## HOME 0.24.1
+
+Fixed the jukebox search list so the selected song stays visible when scrolling past the sixth result.
+
 ## HOME 0.24.0
 
 - Open the chest, press **Y** and select the last row. Use **Left / Right** to choose one of four collections, **Y** to add or remove the selected game, and **A** to view the collection. Pick **Show all games** to exit the filter.
@@ -54,7 +58,7 @@ Select the running game in the carousel or grid. Press **A** to resume or **X** 
 
 ## Install
 
-[MineNX HOME 0.24.0](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.0-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 0.24.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.1-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -233,6 +237,10 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
+## HOME 0.24.1
+
+Исправлена прокрутка результатов поиска музыки. Начиная с седьмой песни выделение теперь остаётся на экране.
+
 ## HOME 0.24.0
 
 - Откройте сундук, нажмите **Y** и выберите нижнюю строку. Кнопками **влево / вправо** выберите одну из четырёх коллекций. **Y** добавляет или убирает игру, **A** открывает коллекцию. Чтобы сбросить фильтр, выберите «Показать все игры».
@@ -279,7 +287,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Установка
 
-[MineNX HOME 0.24.0](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.0-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 0.24.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.1-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 

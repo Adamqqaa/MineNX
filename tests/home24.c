@@ -4,6 +4,18 @@
 #include <assert.h>
 #include <unistd.h>
 int main(){
+ for(onlineCount=0;onlineCount<=MUSIC_SEARCH_LIMIT;onlineCount++){
+  for(int dir=-1;dir<=1;dir+=2){
+   musicRow=0;
+   for(int step=0;step<=onlineCount;step++){
+    int first=musicFirstResult();
+    assert(first>=1&&(!musicRow||(first<=musicRow&&musicRow<first+6)));
+    musicRow=mod(musicRow+dir,musicRows());
+   }
+   assert(musicRow==0);
+  }
+ }
+ onlineCount=0;
  char dir[]="/tmp/nx24.XXXXXX";assert(mkdtemp(dir)&&!chdir(dir));
  for(int i=1;i<sizeof messages/sizeof *messages;i++)assert(strcmp(messages[i-1][0],messages[i][0])<0);
  musicMakeDirs();FILE *f=fopen(MUSIC_DIR "/hello.mp3","wb");assert(f);fputs("audio",f);fclose(f);

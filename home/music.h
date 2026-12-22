@@ -584,12 +584,10 @@ static void musicOpenMenu(void){
  clearNotice();
 }
 
+enum { SEARCH_VISIBLE=6 };
 static int musicFirstResult(void){
- if(onlineCount<1)return 1;
- int first=musicRow>6?musicRow-6:1;
- if(first+5>onlineCount)first=onlineCount-5;
- if(first<1)first=1;
- return first;
+ // Row zero is the search field. Results are numbered from one.
+ return musicRow>SEARCH_VISIBLE?musicRow-SEARCH_VISIBLE+1:1;
 }
 
 static int musicFirstPlaylist(void){
@@ -640,7 +638,7 @@ static void musicDrawSearch(void){
   return;
  }
  int first=musicFirstResult();
- for(int i=0;i<6;i++){
+ for(int i=0;i<SEARCH_VISIBLE;i++){
   int index=first+i;if(index>onlineCount)break;
   OnlineTrack *entry=&onlineResults[index-1];
   int y=244+i*64,on=musicRow==index;
