@@ -125,12 +125,16 @@ static const char *vs=
 "void main(){vec3 v=pos;float id=info.z;area=rect;"
 "if(id==fx.x && id>0.0){float s=id==2.?-1.:1.;vec2 pivot=vec2(.5625,-3.9375*s);vec2 h=v.yz-pivot;v.yz=vec2(h.x*fx.y+h.y*fx.z*s,-h.x*fx.z*s+h.y*fx.y)+pivot;}"
 "if(id==3.0){float a=fx.w*4.71238898;vec2 d=v.xz-vec2(4.5,.5);v.xz=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))+vec2(4.5,.5);v.y+=fx.w*.5;}if(id==4.0)area=art;"
+"if(id==8.&&storm.y>0.){vec2 pivot=vec2(sign(v.x)*2.5,v.z<0.?3.:4.);"
+"float a=.034*sin(1.59534*storm.y+sign(v.x)*1.3+sign(v.z));"
+"vec2 r=v.xy-pivot;v.xy=pivot+mat2(cos(a),sin(a),-sin(a),cos(a))*r;}"
 "if(id==6.0){float bx=tc.x+cloudAnim.x;bx=mod(bx+256.,512.)-256.;v=vec3(pos.x+bx,cloudAnim.y+pos.y,pos.z+tc.y);}"
 "if(info.w>1.0)area.y+=area.w*(info.w==8.0?anim.x:(info.w==4.0?anim.y:anim.z));"
 "uv=tc;vec3 p=v-camera;float d=dot(p.xz,-angle.yx);float z=dot(vec2(p.y,d),angle.wz);"
 "gl_Position=vec4((p.x*angle.x-p.z*angle.y)*.99375,(p.y*angle.z-d*angle.w)*1.76666667,z*1.001877-.120113,z);"
 "if(id==6.){light=vec3(info.x/100.);extra=vec3(0.);return;}vec4 l=radiance*2.;float outside=step(v.z,-4.95);"
 "light=l.x*palette[0]+l.w*palette[1]+l.y*vec3(1.06,.71,.37)+l.z*vec3(1.15,.59,.22)*anim.w;"
+"if(id==7.&&storm.y>0.){float wave=sin(v.x*1.6+v.z*2.4+storm.y*2.45437);light+=vec3(.055,.085,.11)*wave*(1.-night*.7);}"
 "if(l.x>1.92)light=palette[2];"
 "light+=storm.x*vec3(.32,.38,.56)*(.26+.74*outside);extra=vec3(id==5.?1.:0.,night,outside*smoothstep(16.,51.,-v.z)*.72);}";
 static const char *fs=
@@ -239,7 +243,7 @@ static int initGL(void){
  for(int j=0;j<4;j++){
  P p=q->pts[j];Rect r=q->tag==5?(Rect){0,992,16,16}:uv[q->id];
  if(tile>=0){r=mapTile(tile);p.u=2-p.x-tile;p.v=3-p.y;}
- data[4*i+j]=packVertex((Vertex){p,r,q->brightness,q->glow,q->tag,tex[q->id].frames,lighting[4*i+j]});}
+ data[4*i+j]=packVertex((Vertex){p,r,q->brightness,q->glow,(i>=INSIDE&&q->id==17)?7:q->id==96?8:q->tag,tex[q->id].frames,lighting[4*i+j]});}
  }
  for(int i=INSIDE;i<COUNT;i++)if(world[i].id==20||world[i].id==21)for(int j=1;j<4;j++)data[4*i+j]=data[4*i];
 #ifndef __SWITCH__

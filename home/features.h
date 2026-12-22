@@ -5,9 +5,9 @@ static const char*woods[]={"Вишня","Дуб","Берёза","Ель","Тём
 static const char*artNames[]={"Пейзаж","Ацтек","Албан"};
 
 static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир","Консоль"};
-static const int tabKeys[5][6]={{0,1,2,9,27},{3,4,12,11,24,25},{6,7,8,10},{13,14,15,16,17,18},{19,20,21,22,23,26}};
+static const int tabKeys[5][6]={{0,1,2,9,27,28},{3,4,12,11,24,25},{6,7,8,10,29},{13,14,15,16,17,18},{19,20,21,22,23,26}};
 static int settingsPage,settingsRow,bookPage;
-static int rowCount(void){if(!settingsPage)return 5;return (settingsPage==1||settingsPage>=3)?6:4;}
+static int rowCount(void){if(!settingsPage)return 6;if(settingsPage==2)return 5;return (settingsPage==1||settingsPage>=3)?6:4;}
 static int rowOption(void){return settingsPage==5?-1:tabKeys[settingsPage][settingsRow];}
 static const char *timesOfDay[]={"День","Ночь","Часы Switch"};
 static const char *skies[]={"Ясно","Дождь","Переменная","Гроза"};

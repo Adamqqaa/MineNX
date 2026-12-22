@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <strings.h>
@@ -38,12 +39,26 @@ static int setCatName(const char*s){
  }
  strcpy(catName,s);return 1;
 }
-#define NSETTINGS 28
-static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13};
-static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice};
-static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык"};
+static uint64_t lastTitle;
+static int sceneEffects=1,haptic;
+#define NSETTINGS 30
+static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13,1,1};
+static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice,&sceneEffects,&haptic};
+static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык","Эффекты мира","HD Rumble"};
 #include "cardstate.h"
 static Entry*contextEntry;
+static int collection,collectionCount;
+static struct {uint64_t id;unsigned mask;} memberships[1536];
+static unsigned *membership(uint64_t id,int create){
+ for(int i=0;i<collectionCount;i++)if(memberships[i].id==id)return &memberships[i].mask;
+ if(!create||!id||collectionCount>=1536)return NULL;
+ memberships[collectionCount].id=id;
+ return &memberships[collectionCount++].mask;
+}
+static int inCollection(uint64_t id){
+ if(!collection)return 1;
+ unsigned *bits=membership(id,0);return bits&&(*bits&(1u<<(collection-1)));
+}
 #include "gridlogic.h"
 static unsigned char jpeg[524288];
 static U scaled[160*160];
@@ -238,7 +253,7 @@ static void prefetch(void){
  }
  if(!opened||!(focus==0||focus==8))return;
  int start=grid?indexGame/PAGE_SIZE*PAGE_SIZE:0;
- int end=grid?(count-start<PAGE_SIZE?count-start:PAGE_SIZE):7;
+ int end=grid?(count-start<PAGE_SIZE?count-start:PAGE_SIZE):(count<7?count:7);
  for(int k=0;k<end&&count;k++){
   int pos=grid?start+mod(indexGame-start+k,end):mod(indexGame+(int[]){0,1,-1,2,-2,3,-3}[k],count);
   Entry*e=entries+list[pos];if(e->loaded)continue;
@@ -246,7 +261,7 @@ static void prefetch(void){
    int slot=scroll;scroll=(scroll+1)%CACHE_SIZE;
    if(slots[slot]){
     int near=0;
-    for(int b=0;b<end;b++)if(slots[slot]==entries+list[grid?start+b:mod(indexGame+b-3,count)])near=1;
+    for(int b=0;b<end;b++)if(slots[slot]==entries+list[grid?start+b:mod(indexGame+(int[]){0,1,-1,2,-2,3,-3}[b],count)])near=1;
     if(near)continue;
     slots[slot]->loaded=false;slots[slot]=NULL;
    }
@@ -258,6 +273,28 @@ static void prefetch(void){
   if(scanIndex<ng)loadIcon(entries+scanIndex,-1);
  }
 }
+static int recoveringSettings;
+static FILE *settingsFile(const char *path){
+ FILE *f=fopen(path,"r");if(!f)return NULL;
+ char line[530];int valid=0;
+ if(fgets(line,sizeof line,f)&&strchr(line,'\n')){
+  char *p=line,*end;
+  for(int i=0;i<NSETTINGS;i++){
+   long v=strtol(p,&end,10);
+   if(p==end)break;
+   if(v<0||v>limits[i]){valid=0;break;}
+   valid++;p=end;
+  }
+ }
+ if(valid<10){fclose(f);return NULL;}
+ if(valid==NSETTINGS){
+  // Current settings always end with a complete playback-mode record.
+  if(fseek(f,-3,SEEK_END)||fgetc(f)!='M'){fclose(f);return NULL;}
+  int mode=fgetc(f);
+  if(mode<'0'||mode>'2'||fgetc(f)!='\n'){fclose(f);return NULL;}
+ }
+ rewind(f);return f;
+}
 static void save(void){
  if(!dirty)return;
 #ifdef __SWITCH__
@@ -267,17 +304,24 @@ static void save(void){
 #endif
  mkdir(CONFIG,0777);FILE*f=fopen(CONFIG "/settings.tmp","w");saveError=1;if(!f)return;
  for(int i=0;i<NSETTINGS;i++)fprintf(f,"%d ",i==18&&track>=BUILTINS?0:*options[i]);fprintf(f,"\n");
+ if(lastTitle)fprintf(f,"L%016llx\n",(unsigned long long)lastTitle);
  fprintf(f,"N%s\n",catName);
  if(track>=BUILTINS)fprintf(f,"T%s\n",files[track]);
  for(int i=0;i<ng;i++)if(entries[i].liked)fprintf(f,"%016llx\n",(unsigned long long)entries[i].id);
  for(int i=0;i<nmissing;i++)fprintf(f,"%016llx\n",(unsigned long long)missing[i]);
  for(int i=0;i<npin;i++)fprintf(f,"P%016llx\n",(unsigned long long)pins[i]);
  for(int i=0;i<ncover;i++)fprintf(f,"J%016llx\n",(unsigned long long)covers[i]);
+ for(int i=0;i<collectionCount;i++)if(memberships[i].mask)
+  fprintf(f,"G%016llx %u\n",(unsigned long long)memberships[i].id,memberships[i].mask);
  fprintf(f,"M%d\n",playMode);
  int err=ferror(f);if(fclose(f)||err)return;
- remove(CONFIG "/settings.bak");rename(CONFIG "/settings.txt",CONFIG "/settings.bak");
+ if(recoveringSettings)remove(CONFIG "/settings.txt");
+ else{
+  remove(CONFIG "/settings.bak");
+  if(rename(CONFIG "/settings.txt",CONFIG "/settings.bak")&&errno!=ENOENT)return;
+ }
  if(rename(CONFIG "/settings.tmp",CONFIG "/settings.txt")){rename(CONFIG "/settings.bak",CONFIG "/settings.txt");return;}
- dirty=saveError=0;
+ recoveringSettings=dirty=saveError=0;
 }
 __attribute__((noinline)) static void library(void){
 #ifndef __SWITCH__
@@ -301,7 +345,8 @@ static void gamePage(void){
  e->card=valid&&views[j].application_id==e->id&&(views[j].flags&64);
  e->pinned=hasId(pins,npin,e->id);e->custom=hasId(covers,ncover,e->id);
  for(int i=0;i<nmissing;i++)if(missing[i]==e->id){e->liked=true;missing[i]=missing[--nmissing];break;}
- if((!filtered||e->liked)&&!query[0])list[count++]=ng;
+ if(inCollection(e->id)&&(!filtered||e->liked)&&!query[0])list[count++]=ng;
+ if(focus==0&&lastTitle==e->id&&!indexGame&&!filtered&&!collection&&!query[0]&&count)slide=indexGame=count-1;
  ng++;}
  if(n&&focus==0&&(order||npin||gameCard.n))rebuild(1);
  if(n<32||ng>=1536)doneGames=1;
@@ -310,7 +355,11 @@ static void gamePage(void){
 #endif
 }
 static void optionsLoad(void){
- FILE*f=fopen(CONFIG "/settings.txt","r");if(!f)f=fopen(CONFIG "/settings.bak","r");if(!f)return;
+ FILE*f=settingsFile(CONFIG "/settings.txt");
+ if(!f){
+  f=settingsFile(CONFIG "/settings.bak");if(!f)return;
+  recoveringSettings=dirty=1;
+ }
  char line[530];
  if(fgets(line,sizeof line,f)){
   char *p=line;
@@ -327,6 +376,13 @@ static void optionsLoad(void){
   else if(line[0]=='T'){
    line[strcspn(line,"\r\n")]=0;scanMusic();
    for(int j=BUILTINS;j<totalTracks;j++)if(!strcmp(files[j],line+1)){track=j;break;}
+  }
+  else if(line[0]=='L'){if(sscanf(line+1,"%llx",&id)==1)lastTitle=id;}
+  else if(line[0]=='G'){
+   unsigned mask;
+   if(sscanf(line+1,"%llx %u",&id,&mask)==2&&mask<=15){
+    unsigned *bits=membership(id,1);if(bits)*bits=mask;
+   }
   }
   else if(line[0]=='M'){if(line[1]>='0'&&line[1]<='2')playMode=line[1]-'0';}
   else if(sscanf(line,"%llx",&id)==1){int i=0;while(i<ng&&entries[i].id!=id)i++;if(i<ng)entries[i].liked=true;else if(nmissing<1536)missing[nmissing++]=id;}

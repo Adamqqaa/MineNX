@@ -115,8 +115,13 @@ static void bedCat(bool freeLook){
  float breath=.12f*sinf(seconds*2.35f),wake=ease(attention);
  float nod=3.88f+wake*2.35f+breath*.4f,turn=-.23f+.12f*wake;
  float twitch=.38f*powf(fmaxf(0,cosf(seconds*1.6f)),8);
+ float cycle=fmodf(seconds,34.f);
+ float stretch=sceneEffects?(1-wake)*ease((cycle-24.f)*.9f)*ease((28.f-cycle)*.9f):0;
+ float groom=sceneEffects?wake*ease(cycle-10.f)*ease(15.f-cycle):0;
+ nod+=stretch*.55f-groom*(.46f+.32f*cosf(seconds*6));
+ turn+=.28f*groom;
  // Tucked paws, body and two hinged tail segments.
- for(int i=0;i<2;i++)part(5.2f+i*2.25f,1,2.4f,2,2,5,40,0,2,10,2,0,0,0);
+ for(int i=0;i<2;i++)part(5.2f+i*2.25f,1+(i?groom*2.6f:0),2.4f+stretch*1.4f+(i?groom*1.8f:0),2,2,5,40,0,2,10,2,0,0,0);
  part(-.9f,2.4f+breath*.5f,-.8f,15,4.8f+breath,5.6f,0,0,0,0,0,0,0,1);
  part(-8.8f,.59f,.9f,1.1f,1.1f,6,0,15,1,8,1,.08f,0,0);
  float swing=.06f*sinf(seconds*2.1f)+twitch;

@@ -33,13 +33,16 @@ static OnlineTrack musicDownloadTrack;
 static char musicDownloadFinal[512],musicDownloadPart[512];
 static char musicPlaylistDirs[MUSIC_PLAYLISTS][160];
 static int musicPlaylistDirCount;
+static atomic_int musicCancel;
 static atomic_int musicNetDone,musicNetResult,musicProgressBytes,musicProgressTotal;
 static int musicNetAlive,musicNetJob;
+static int musicBudget,musicWritten;
 static char musicSearchUrl[1536];
 static char musicFallbackUrl[1536];
 #ifdef __SWITCH__
 static pthread_t musicNetThread;
-static char musicJson[2097153];
+static char *musicJson;
+#define SEARCH_CAP 2097153
 static size_t musicJsonLength;
 #endif
 
@@ -73,7 +76,18 @@ static void musicMakeDirs(void){
  mkdir(MUSIC_DIR,0777);
 }
 
+static int playlistCache;
+static void cleanupPending(void){
+ // Only the single file recorded by the interrupted download belongs to us.
+ FILE *f=fopen(MUSIC_DIR "/.pending","rb");if(!f)return;
+ char path[516];size_t n=fread(path,1,sizeof path-1,f);path[n]=0;fclose(f);
+ const char prefix[]=MUSIC_DIR "/" MUSIC_DOWNLOADS "/";
+ if(n>sizeof prefix+5&&strlen(path)==n&&!strncmp(path,prefix,sizeof prefix-1)&&
+    !strpbrk(path+sizeof prefix-1,"/\\:")&&!strcmp(path+n-5,".part"))remove(path);
+ remove(MUSIC_DIR "/.pending");
+}
 static void musicPlaylistsScan(void){
+ playlistCache=1;
  musicPlaylistDirCount=0;
  DIR *d=opendir(MUSIC_DIR);if(!d)return;
  struct dirent *entry;
@@ -100,7 +114,7 @@ static int musicPlaylistFind(const char *name){
 static int musicPlaylistCreate(const char *name){
  musicPlaylistsScan();
  if(musicPlaylistDirCount>=MUSIC_PLAYLISTS)return MUSIC_PL_FULL;
- if(!musicFolderNameValid(name))return MUSIC_PL_BAD;
+ if(!musicFolderNameValid(name)||!strcasecmp(name,MUSIC_DOWNLOADS)||!strcasecmp(name,"SD"))return MUSIC_PL_BAD;
  char path[512];
  if(snprintf(path,sizeof path,"%s/%s",MUSIC_DIR,name)>=sizeof path)return MUSIC_PL_BAD;
  struct stat st;
@@ -116,19 +130,41 @@ static int musicPlaylistGroup(const char *name){
  return -1;
 }
 
+// Keep the index contiguous without rescanning the SD on each new song.
+static int indexSong(const char *folder,const char *path){
+ if(totalTracks>=RECORDS||strlen(path)>=512)return -1;
+ int g=musicPlaylistGroup(folder);
+ if(g<0){
+  if(folderCount>=32||strlen(folder)>=sizeof folders[0])return -1;
+  g=folderCount++;strcpy(folders[g],folder);
+ }
+ int pos=totalTracks;
+ while(pos>BUILTINS&&(groupOf[pos-1]>g||
+       (groupOf[pos-1]==g&&strcasecmp(files[pos-1],path)>0)))pos--;
+ char saved[512];strcpy(saved,path);
+ int n=totalTracks-pos;
+ memmove(files+pos+1,files+pos,n*sizeof *files);
+ memmove(groupOf+pos+1,groupOf+pos,n*sizeof *groupOf);
+ strcpy(files[pos],saved);groupOf[pos]=g;totalTracks++;
+ for(int i=pos;i<totalTracks;i++)tracks[i]=strrchr(files[i],'/')+1;
+ if(track>=pos)track++;
+ if(playingIndex>=pos)playingIndex++;
+ return pos;
+}
 static int musicOpenPlaylist(const char *name){
  int g=musicPlaylistGroup(name);
  if(g<0)return MUSIC_PL_EMPTY;
  int first=-1;
  for(int i=0;i<totalTracks;i++)if(groupOf[i]==g){first=i;break;}
  if(first<0)return MUSIC_PL_EMPTY;
- track=first;discOffset=0;selectMusic();audioApply();dirty=1;musicOpen=0;
+ track=first;musicOn=1;discOffset=0;selectMusic();audioApply();dirty=1;musicOpen=0;
  return MUSIC_PL_OK;
 }
 
 static int musicPlaylistAdd(const char *name){
  if(track<0||track>=totalTracks)return MUSIC_PL_FAIL;
  if(track<BUILTINS)return MUSIC_PL_BUILTIN;
+ if(!strcasecmp(name,MUSIC_DOWNLOADS))return MUSIC_PL_BAD;
  char dir[512];struct stat st;
  if(snprintf(dir,sizeof dir,"%s/%s",MUSIC_DIR,name)>=sizeof dir||stat(dir,&st)||!S_ISDIR(st.st_mode))return MUSIC_PL_EMPTY;
  const char *source=files[track];
@@ -136,18 +172,16 @@ static int musicPlaylistAdd(const char *name){
  char target[512],part[516];
  if(snprintf(target,sizeof target,"%s/%s",dir,base)>=sizeof target)return MUSIC_PL_FAIL;
  if(!stat(target,&st))return MUSIC_PL_TAKEN;
+ if(totalTracks>=RECORDS)return MUSIC_PL_FULL;
+ if(snprintf(target,sizeof target,"%s/%s.mnxref",dir,base)>=sizeof target)return MUSIC_PL_FAIL;
+ if(!stat(target,&st))return MUSIC_PL_TAKEN;
  if(snprintf(part,sizeof part,"%s.part",target)>=sizeof part)return MUSIC_PL_FAIL;
- FILE *in=fopen(source,"rb");if(!in)return MUSIC_PL_FAIL;
- FILE *out=fopen(part,"wb");if(!out){fclose(in);return MUSIC_PL_FAIL;}
- static unsigned char buffer[32768];
- size_t n;
- while((n=fread(buffer,1,sizeof buffer,in))>0)if(fwrite(buffer,1,n,out)!=n)break;
- int ok=!ferror(in)&&n==0;
- if(fclose(in))ok=0;
+ FILE *out=fopen(part,"wb");if(!out)return MUSIC_PL_FAIL;
+ int ok=fputs(source,out)>=0;
  if(fclose(out))ok=0;
  if(!ok){remove(part);return MUSIC_PL_FAIL;}
  if(rename(part,target)){remove(part);return MUSIC_PL_FAIL;}
- musicReload();
+ if(indexSong(name,source)<0){remove(target);return MUSIC_PL_FULL;}
  return MUSIC_PL_OK;
 }
 
@@ -156,7 +190,7 @@ static int musicProgressCallback(void *data,curl_off_t total,curl_off_t now,curl
  (void)data;(void)uploadTotal;(void)uploadNow;
  atomic_store(&musicProgressTotal,total>2000000000?(int)2000000000:(int)(total>0?total:0));
  atomic_store(&musicProgressBytes,now>2000000000?(int)2000000000:(int)(now>0?now:0));
- return 0;
+ return atomic_load(&musicCancel)||(musicNetJob==2&&total>musicBudget);
 }
 
 static CURL *musicCurl(const char *url,long timeout){
@@ -165,8 +199,12 @@ static CURL *musicCurl(const char *url,long timeout){
  curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);
  curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);
  curl_easy_setopt(c,CURLOPT_MAXREDIRS,5L);
- curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,8L);
+ curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,5L);
  curl_easy_setopt(c,CURLOPT_TIMEOUT,timeout);
+ curl_easy_setopt(c,CURLOPT_LOW_SPEED_LIMIT,512L);
+ curl_easy_setopt(c,CURLOPT_LOW_SPEED_TIME,12L);
+ curl_easy_setopt(c,CURLOPT_NOPROGRESS,0L);
+ curl_easy_setopt(c,CURLOPT_XFERINFOFUNCTION,musicProgressCallback);
  curl_easy_setopt(c,CURLOPT_IPRESOLVE,CURL_IPRESOLVE_V4);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,1L);
  curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,2L);
@@ -179,14 +217,18 @@ static CURL *musicCurl(const char *url,long timeout){
 static size_t musicJsonWrite(char *data,size_t size,size_t count,void *unused){
  (void)unused;
  size_t bytes=size*count;
- if(musicJsonLength+bytes>=sizeof musicJson)return 0;
+ if(bytes>=SEARCH_CAP-musicJsonLength)return 0;
  memcpy(musicJson+musicJsonLength,data,bytes);
  musicJsonLength+=bytes;musicJson[musicJsonLength]=0;
  return bytes;
 }
 
 static size_t musicFileWrite(char *data,size_t size,size_t count,void *file){
- return fwrite(data,size,count,(FILE*)file);
+ if(!size||count>SIZE_MAX/size||atomic_load(&musicCancel))return 0;
+ size_t bytes=size*count;
+ if(bytes>(size_t)(musicBudget-musicWritten))return 0;
+ musicWritten+=(int)bytes;
+ return fwrite(data,1,bytes,(FILE*)file);
 }
 
 static int musicAudioValid(const char *path,const char *extension){
@@ -194,15 +236,39 @@ static int musicAudioValid(const char *path,const char *extension){
  unsigned char head[4];size_t n=fread(head,1,sizeof head,f);
  fseek(f,0,SEEK_END);long size=ftell(f);fclose(f);
  if(n<4||size<1024)return 0;
- if(!strcmp(extension,"mp3"))return !memcmp(head,"ID3",3)||(head[0]==0xff&&(head[1]&0xe0)==0xe0);
- if(!strcmp(extension,"ogg"))return !memcmp(head,"OggS",4);
- if(!strcmp(extension,"wav"))return !memcmp(head,"RIFF",4);
+ if(!strcmp(extension,"mp3")){
+  unsigned char data[4096];
+  f=fopen(path,"rb");if(!f)return 0;
+  n=fread(data,1,sizeof data,f);
+  if(n>=10&&!memcmp(data,"ID3",3)){
+   long offset=10;
+   for(int j=6;j<10;j++)offset+=(long)(data[j]&127)<<(7*(9-j));
+   if(offset>=size||fseek(f,offset,SEEK_SET)){fclose(f);return 0;}
+   n=fread(data,1,sizeof data,f);
+  }
+  fclose(f);
+  for(size_t j=0;j+4<=n;j++)if(data[j]==255&&(data[j+1]&0xe6)==0xe2&&
+    (data[j+2]&12)!=12&&(data[j+2]>>4)!=15)return 1;
+  return 0;
+ }
+ if(!strcmp(extension,"ogg")){
+  if(memcmp(head,"OggS",4))return 0;
+  f=fopen(path,"rb");if(!f)return 0;
+  unsigned char buf[512];n=fread(buf,1,sizeof buf,f);fclose(f);
+  return n>=35&&buf[4]==0&&buf[26]>0&&34u+buf[26]<=n&&!memcmp(buf+27+buf[26],"\1vorbis",7);
+ }
+ if(!strcmp(extension,"wav")){
+  if(memcmp(head,"RIFF",4))return 0;
+  FILE *wav=fopen(path,"rb");if(!wav)return 0;
+  unsigned char header[12];int valid=fread(header,1,12,wav)==12&&!memcmp(header+8,"WAVE",4);
+  fclose(wav);return valid;
+ }
  return 0;
 }
 
 static int musicSearchFetch(const char *url,int muzofond){
  musicJsonLength=0;musicJson[0]=0;
- CURL *c=musicCurl(url,25L);
+ CURL *c=musicCurl(url,10L);
  if(!c)return 1;
  curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,musicJsonWrite);
  CURLcode code=curl_easy_perform(c);
@@ -218,33 +284,41 @@ static int musicSearchFetch(const char *url,int muzofond){
 static void *musicSearchWorker(void *unused){
  (void)unused;
  int result=1;
- if(R_SUCCEEDED(socketInitializeDefault())){
+ musicJson=malloc(SEARCH_CAP);
+ if(musicJson&&R_SUCCEEDED(socketInitializeDefault())){
   if(!curl_global_init(CURL_GLOBAL_DEFAULT)){
    int primary=musicSearchFetch(musicSearchUrl,1);
    if(primary==0&&onlineCount>0)result=0;
-   else{
+   else if(!atomic_load(&musicCancel)){
     int fallback=musicSearchFetch(musicFallbackUrl,0);
-    if(primary==0)result=0;
-    else if(fallback==0&&onlineCount>0)result=0;
-    else result=primary;
+    result=fallback;
    }
    curl_global_cleanup();
   }
   socketExit();
  }
+ free(musicJson);musicJson=NULL;
  atomic_store(&musicNetResult,result);
  atomic_store(&musicNetDone,1);
  return NULL;
 }
 
+static void musicWriteAttribution(void);
 static void *musicDownloadWorker(void *unused){
  (void)unused;
  int result=1;
  if(R_SUCCEEDED(socketInitializeDefault())){
   if(!curl_global_init(CURL_GLOBAL_DEFAULT)){
+   FILE *pending=fopen(MUSIC_DIR "/.pending","wb");
+   if(pending){fputs(musicDownloadPart,pending);fclose(pending);}
    FILE *out=fopen(musicDownloadPart,"wb");
    if(out){
-    CURL *c=musicCurl(musicDownloadTrack.url,300L);
+    FsFileSystem *fs=fsdevGetDeviceFileSystem("sdmc");
+    s64 freeBytes=0;
+    musicWritten=0;musicBudget=128*1024*1024;
+    if(fs&&R_SUCCEEDED(fsFsGetFreeSpace(fs,"/",&freeBytes))&&freeBytes<musicBudget+1048576)
+     musicBudget=freeBytes>1048576?(int)(freeBytes-1048576):0;
+    CURL *c=musicBudget?musicCurl(musicDownloadTrack.url,150L):NULL;
     if(c){
      if(!strcmp(musicDownloadTrack.source,"Muzofond"))
       curl_easy_setopt(c,CURLOPT_REFERER,"https://muzofond.fm/");
@@ -256,7 +330,7 @@ static void *musicDownloadWorker(void *unused){
      long status=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);
      curl_easy_cleanup(c);
      int broken=ferror(out);if(fclose(out)||broken)code=CURLE_WRITE_ERROR;
-     if(code==CURLE_OK&&status==200&&musicAudioValid(musicDownloadPart,musicDownloadTrack.ext)){
+     if(!atomic_load(&musicCancel)&&code==CURLE_OK&&status==200&&musicAudioValid(musicDownloadPart,musicDownloadTrack.ext)){
       if(!rename(musicDownloadPart,musicDownloadFinal))result=0;
       else result=3;
      }else result=code==CURLE_OK?2:1;
@@ -266,7 +340,8 @@ static void *musicDownloadWorker(void *unused){
   }
   socketExit();
  }
- if(result)remove(musicDownloadPart);
+ if(result)remove(musicDownloadPart);else musicWriteAttribution();
+ remove(MUSIC_DIR "/.pending");
  atomic_store(&musicNetResult,result);
  atomic_store(&musicNetDone,1);
  return NULL;
@@ -274,6 +349,7 @@ static void *musicDownloadWorker(void *unused){
 
 static int musicStartThread(void *(*entry)(void*),int job){
  if(musicNetAlive)return 0;
+ atomic_store(&musicCancel,0);
  musicNetJob=job;
  atomic_store(&musicNetDone,0);
  atomic_store(&musicNetResult,0);
@@ -335,6 +411,11 @@ static void musicPoll(void){
  musicNetAlive=0;
  int job=musicNetJob;
  int result=atomic_load(&musicNetResult);
+ if(atomic_load(&musicCancel)&&(job==1||result)){
+  if(job==1){onlineCount=0;musicRow=0;}
+  musicSearchBusy=musicDownloadBusy=musicPlayAfter=0;
+  return;
+ }
  if(job==1){
   musicSearchBusy=0;musicSearchErr=result;
   if(result)onlineCount=0;
@@ -343,16 +424,14 @@ static void musicPoll(void){
  }else if(job==2){
   musicDownloadBusy=0;musicDownloadErr=result;
   if(!result){
-   musicReload();
-   int found=-1;
-   for(int i=BUILTINS;i<totalTracks;i++)if(!strcmp(files[i],musicDownloadFinal)){found=i;break;}
+   int found=indexSong(MUSIC_DOWNLOADS,musicDownloadFinal);
+   if(musicPlaylistFind(MUSIC_DOWNLOADS)<0)musicPlaylistsScan();
    if(found>=0){
     if(musicPlayAfter&&opened&&focus==6&&!locked){
-     track=found;discOffset=0;selectMusic();audioApply();dirty=1;musicOpen=0;
+     track=found;musicOn=1;discOffset=0;selectMusic();audioApply();dirty=1;musicOpen=0;
     }
     showNotice(tr("Песня сохранена"));
    }else showNotice(tr("Ошибка загрузки"));
-   musicWriteAttribution();
   }else showNotice(tr("Ошибка загрузки"));
   musicPlayAfter=0;
  }
@@ -385,10 +464,11 @@ static void musicSafeBase(const OnlineTrack *track,char *out,size_t cap){
 static void musicStartDownload(int resultIndex,int play){
  if(resultIndex<0||resultIndex>=onlineCount)return;
  if(musicNetBusy()){showNotice(tr("Дождитесь завершения"));return;}
+ if(totalTracks>=RECORDS){showNotice(tr("Слишком много плейлистов"));return;}
  musicMakeDirs();
  char downloads[512];
  snprintf(downloads,sizeof downloads,"%s/%s",MUSIC_DIR,MUSIC_DOWNLOADS);
- mkdir(downloads,0777);
+ mkdir(downloads,0777);playlistCache=0;
  OnlineTrack *item=&onlineResults[resultIndex];
  char base[160],final[512],part[516];
  musicSafeBase(item,base,sizeof base);
@@ -397,7 +477,10 @@ static void musicStartDownload(int resultIndex,int play){
   if(!suffix)snprintf(final,sizeof final,"%s/%s.%s",downloads,base,item->ext);
   else snprintf(final,sizeof final,"%s/%s (%d).%s",downloads,base,suffix,item->ext);
   struct stat st;
-  if(stat(final,&st))break;
+  if(stat(final,&st)){
+   snprintf(part,sizeof part,"%s.part",final);
+   if(stat(part,&st))break;
+  }
   if(++suffix>999){showNotice(tr("Ошибка загрузки"));return;}
  }
  if(snprintf(part,sizeof part,"%s.part",final)>=sizeof part){showNotice(tr("Ошибка загрузки"));return;}
@@ -430,21 +513,42 @@ static void musicPromptSearch(void){
 #endif
 }
 
-static void musicPromptNewPlaylist(void){
+// Manage reference lists only. A folder with real songs is never moved.
+static int editPlaylist(const char *old,const char *name){
+ if(!musicFolderNameValid(old)||!strcasecmp(old,MUSIC_DOWNLOADS))return MUSIC_PL_BAD;
+ char src[512],dst[512];struct stat st;
+ snprintf(src,sizeof src,"%s/%s",MUSIC_DIR,old);
+ DIR *d=opendir(src);if(!d)return MUSIC_PL_FAIL;
+ struct dirent *e;int ok=1;
+ while((e=readdir(d))){
+  if(!strcmp(e->d_name,".")||!strcmp(e->d_name,".."))continue;
+  const char *ext=strrchr(e->d_name,'.');
+  if(!ext||strcasecmp(ext,".mnxref")){ok=0;break;}
+ }
+ closedir(d);if(!ok)return MUSIC_PL_BAD;
+ if(name){
+  if(!musicFolderNameValid(name)||!strcasecmp(name,MUSIC_DOWNLOADS)||!strcasecmp(name,"SD"))return MUSIC_PL_BAD;
+  snprintf(dst,sizeof dst,"%s/%s",MUSIC_DIR,name);
+ }else snprintf(dst,sizeof dst,"%s/.removed-%lu-%s",MUSIC_DIR,(unsigned long)time(NULL),old);
+ if(!stat(dst,&st))return MUSIC_PL_EXISTS;
+ if(rename(src,dst))return MUSIC_PL_FAIL;
+ musicReload();musicPlaylistsScan();musicRow=0;return MUSIC_PL_OK;
+}
+static void musicPromptNewPlaylist(const char *old){
 #ifdef __SWITCH__
  SwkbdConfig config;
  if(R_FAILED(swkbdCreate(&config,0))){showNotice(tr("Клавиатура недоступна"));return;}
  swkbdConfigMakePresetDefault(&config);
  swkbdConfigSetGuideText(&config,tr("Имя плейлиста"));
  swkbdConfigSetStringLenMax(&config,32);
+ if(old)swkbdConfigSetInitialText(&config,old);
  char text[256]={0};
  audioPause();Result rc=swkbdShow(&config,text,sizeof text);swkbdClose(&config);audioResume();
  if(R_FAILED(rc))return;
  musicTrim(text);
  if(!text[0])return;
- int result=musicPlaylistCreate(text);
+ int result=old?editPlaylist(old,text):musicPlaylistCreate(text);
  if(!result){
-  musicPlaylistsScan();
   int index=musicPlaylistFind(text);
   musicRow=index>=0?index+1:0;
   showNotice(tr("Плейлист создан"));
@@ -460,7 +564,6 @@ static void musicPlaylistAction(const char *name,int add){
  int result=add?musicPlaylistAdd(name):musicOpenPlaylist(name);
  if(!result){
   if(add){
-   musicPlaylistsScan();
    showNotice(tr("Добавлено в плейлист"));
   }
  }else if(result==MUSIC_PL_EMPTY)showNotice(tr("Плейлист пуст"));
@@ -470,12 +573,13 @@ static void musicPlaylistAction(const char *name,int add){
 }
 
 static int musicRows(void){
+ if(musicTab==2)return totalTracks;
  if(musicTab==0)return musicSearchBusy?1:(onlineCount>0?onlineCount+1:1);
  return musicPlaylistDirCount+1;
 }
 
 static void musicOpenMenu(void){
- musicOpen=1;musicPlaylistsScan();musicReload();
+ musicOpen=1;if(!playlistCache)musicPlaylistsScan();scanMusic();
  int rows=musicRows();if(musicRow>=rows)musicRow=rows-1;
  clearNotice();
 }
@@ -506,17 +610,17 @@ static void musicLicenseText(const OnlineTrack *track,char *out,size_t cap){
 
 static void musicDrawTabs(void){
  enderFrame(170,94,940,62,2,false);
- const char *names[]={tr("Поиск"),tr("Плейлисты")};
- int icons[]={DISCIMG+track%4,CHEST_ITEM};
- for(int k=0;k<2;k++){
-  int x=170+470*k,active=k==musicTab;
+ const char *names[]={tr("Поиск"),tr("Плейлисты"),tr("Очередь")};
+ int icons[]={DISCIMG+track%4,CHEST_ITEM,DISCIMG+1};
+ for(int k=0;k<3;k++){
+  int x=170+313*k,active=k==musicTab;
   if(active){
-   rectangle(x+6,100,458,50,rgb(42,28,57));
-   rectangle(x+6,148,458,4,rgb(177,103,229));
+   rectangle(x+6,100,301,50,rgb(42,28,57));
+   rectangle(x+6,148,301,4,rgb(177,103,229));
   }
-  int start=x+(470-clamp(textWidth(names[k]),0,380)-47)/2;
+  int start=x+(313-clamp(textWidth(names[k]),0,246)-47)/2;
   sprite(icons[k],start,111,36,36);
-  fitText(names[k],start+47,116,380,false,active?menuInk(true):menuAccent());
+  fitText(names[k],start+47,116,246,false,active?menuInk(true):menuAccent());
  }
 }
 
@@ -569,7 +673,25 @@ static void musicDraw(void){
  rectangle(0,0,1280,720,rgba(214,7,9,16));
  menuTitle(tr("Музыка"),DISCIMG+track%4,42);
  musicDrawTabs();
- if(musicTab==0)musicDrawSearch();else musicDrawPlaylists();
+ if(musicTab==0)musicDrawSearch();
+ else if(musicTab==1)musicDrawPlaylists();
+ else{
+  int first=musicRow>5?musicRow-5:0;
+  for(int j=first;j<totalTracks&&j<first+6;j++){
+   int y=176+(j-first)*66;
+   enderFrame(170,y,940,60,2,j==musicRow);
+   sprite(DISCIMG+j%4,186,y+12,36,36);
+   fitText(tracks[j],238,y+14,820,false,menuInk(j==musicRow));
+  }
+  char line[80];snprintf(line,sizeof line,"%s  %d / 32",tr("Очередь"),queueSize);
+  label(line,581,0,menuAccent());
+  if(queueSize){
+   int id=songQueue[0].builtin;
+   const char *path=songQueue[0].path;
+   const char *title=id>=0?tracks[id]:strrchr(path,'/')+1;
+   fitText(title,380,615,520,true,menuInk(1));
+  }
+ }
  char hint[160];
  if(musicDownloadBusy){
   int total=atomic_load(&musicProgressTotal),now=atomic_load(&musicProgressBytes);
@@ -578,11 +700,21 @@ static void musicDraw(void){
    if(percent<0)percent=0;if(percent>100)percent=100;
    snprintf(hint,sizeof hint,tr("Загрузка... %d%%"),percent);
   }else snprintf(hint,sizeof hint,"%s",tr("Загрузка..."));
+  snprintf(hint+strlen(hint),sizeof hint-strlen(hint),"    X  %s",tr("Отмена"));
+  keyHints(hint,666);
+ }else if(musicSearchBusy){
+  snprintf(hint,sizeof hint,"X  %s",tr("Отмена"));keyHints(hint,666);
+ }else if(musicTab==2){
+  snprintf(hint,sizeof hint,"A  %s    X  %s    Y  %s    L / R    B",tr("Воспроизвести"),tr("Добавить"),tr("Убрать"));
   keyHints(hint,666);
  }else if(musicTab==0){
   keyHints(musicRow==0?tr("A  Ввести запрос    X  Искать    L / R  Раздел    B  Назад"):
    tr("A  Скачать и включить    X  Скачать    L / R  Раздел    B  Назад"),666);
  }else{
+  if(musicRow>0&&strcasecmp(musicPlaylistDirs[musicRow-1],MUSIC_DOWNLOADS)){
+   snprintf(hint,sizeof hint,"Y  %s     -  %s",tr("Имя плейлиста"),tr("Убрать"));
+   label(hint,628,0,menuAccent());
+  }
   keyHints(tr("A  Открыть    X  Добавить трек    L / R  Раздел    B  Назад"),666);
  }
 }
@@ -590,16 +722,31 @@ static void musicDraw(void){
 #ifdef __SWITCH__
 static void musicInput(uint64_t down,int dy,int shoulder){
  if(!musicOpen)return;
+ if(musicRow>=musicRows())musicRow=0;
+ if(musicNetAlive&&(down&HidNpadButton_X)){
+  atomic_store(&musicCancel,1);return;
+ }
  if((down&HidNpadButton_ZL)||(down&HidNpadButton_B)){
   musicOpen=0;audioSfx(SFX_CLICK);return;
  }
  if(shoulder){
-  musicTab=mod(musicTab+shoulder,2);musicRow=0;
+  static int savedRows[3];
+  savedRows[musicTab]=musicRow;
+  musicTab=mod(musicTab+shoulder,3);musicRow=savedRows[musicTab];
+  if(musicRow>=musicRows())musicRow=musicRows()-1;
   audioSfx(SFX_CLICK);return;
  }
  if(dy){
   musicRow=mod(musicRow+dy,musicRows());
   audioSfx(SFX_CLICK);return;
+ }
+ if(musicTab==2){
+  if(down&HidNpadButton_X)enqueueSong(musicRow);
+  else if((down&HidNpadButton_Y)&&queueSize)queueSize--;
+  else if(down&HidNpadButton_A){
+   track=musicRow;discOffset=0;musicOn=1;selectMusic();audioApply();dirty=1;musicOpen=0;
+  }
+  return;
  }
  if(musicTab==0){
   if(down&HidNpadButton_A){
@@ -610,8 +757,12 @@ static void musicInput(uint64_t down,int dy,int shoulder){
    else musicStartDownload(musicRow-1,0);
   }
  }else{
-  if(down&HidNpadButton_A){
-   if(musicRow==0)musicPromptNewPlaylist();
+  if(musicRow>0&&!musicNetBusy()&&(down&HidNpadButton_Y)){
+   musicPromptNewPlaylist(musicPlaylistDirs[musicRow-1]);
+  }else if(musicRow>0&&!musicNetBusy()&&(down&HidNpadButton_Minus)){
+   if(editPlaylist(musicPlaylistDirs[musicRow-1],NULL))showNotice(tr("Недопустимое имя"));
+  }else if(down&HidNpadButton_A){
+   if(musicRow==0)musicPromptNewPlaylist(NULL);
    else musicPlaylistAction(musicPlaylistDirs[musicRow-1],0);
   }else if((down&HidNpadButton_X)&&musicRow>0){
    musicPlaylistAction(musicPlaylistDirs[musicRow-1],1);

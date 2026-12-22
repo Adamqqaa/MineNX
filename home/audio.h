@@ -38,7 +38,7 @@ static void audioApply(void){
  if(!music)return;
  if(!musicOn){if(Mix_PlayingMusic())Mix_PauseMusic();return;}
  if(audioPaused){if(Mix_PlayingMusic())Mix_PauseMusic();return;}
- if(!Mix_PlayingMusic())Mix_PlayMusic(music,0);
+ if(!Mix_PlayingMusic())Mix_FadeInMusic(music,0,320);
  else Mix_ResumeMusic();
 }
 asm(".pushsection .rodata.playlist,\"a\"\n.balign 16\nplaylistData:\n.incbin \"playlist.bin\"\n.popsection\n");

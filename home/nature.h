@@ -45,12 +45,20 @@ static void beeFace(Bee b,Vec o,Vec right,Vec down,int u,int v,int w,int h,int l
 static void beeWing(Bee b,int side,float flap){
  beeFace(b,(Vec){side*2,3,2},(Vec){side*7*cosf(flap),7*sinf(flap),0},(Vec){0,0,-6},8,18,7,6,255);
 }
-static void gardenBee(void){
+static void gardenVisitor(int passing){
  if(cy<=0||dark>.75f||rain>.8f)return;
  float t=seconds*.37f,day=ease(1-dark/.75f)*ease(1-rain/.8f);
  float angle=atan2f(1.45f*cosf(t),.68f*cosf(2*t+.45f));
  Bee b={2.9f+1.45f*sinf(t)+3*(1-day),1.72f+.32f*sinf(t*2+.6f)+.09f*sinf(4*seconds),
  -9.35f+.34f*sinf(2*t+.45f),cosf(angle),sinf(angle),.054f,(int)(255*day)};
+ if(passing){
+  float u=fmodf(seconds+9,49)/13;
+  if(u>1)return;
+  b.x=-6+12*u;b.z=-11.2f+.62f*sinf(9*u);
+  b.y=1.42f+.22f*cosf(13*u);b.scale=.048f;
+  angle=atan2f(12,5.58f*cosf(9*u));b.c=cosf(angle);b.s=sinf(angle);
+  b.alpha*=ease(u*7)*ease((1-u)*7);
+ }
  float dx=cam.x-b.x,dz=cam.z-b.z;
  float x=(dx*b.c-dz*b.s)/b.scale,z=(dx*b.s+dz*b.c)/b.scale,y=(cam.y-b.y)/b.scale;
  float flap=.49f+.79f*sinf(seconds*48);
@@ -65,4 +73,8 @@ static void gardenBee(void){
  if(fabsf(x)>3.5f)beeFace(b,(Vec){side*3.5f,3.5f,-5},(Vec){0,0,10},(Vec){0,-7,0},0,10,10,7,223);
  if(fabsf(z)>5)beeFace(b,(Vec){-3.5f,3.5f,z>0?5:-5},(Vec){7,0,0},(Vec){0,-7,0},z>0?10:27,10,7,7,244);
  beeWing(b,side,flap);
+}
+static void gardenBee(void){
+ gardenVisitor(0);
+ if(sceneEffects)gardenVisitor(1);
 }

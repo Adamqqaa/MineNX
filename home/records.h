@@ -18,15 +18,30 @@ static float songTime,songLength;
 static int playingIndex=-1;
 static int musicOpen;
 static int byName(const void*a,const void*b){return strcasecmp(a,b);}
+// One path per reference. Never resolve a reference outside the music tree.
+static int musicReference(char *path){
+ FILE *f=fopen(path,"rb");if(!f)return 0;
+ char ref[512];size_t n=fread(ref,1,sizeof ref,f);int ok=!ferror(f);
+ fclose(f);
+ if(!ok||n==sizeof ref||n<=sizeof MUSIC_DIR||memcmp(ref,MUSIC_DIR "/",sizeof MUSIC_DIR))return 0;
+ ref[n]=0;
+ const char *part=ref+sizeof MUSIC_DIR;
+ if(strlen(ref)!=n||strpbrk(part,"\\:\n\r")||part[0]=='.'||strstr(part,"/."))return 0;
+ const char *ext=strrchr(part,'.');
+ if(!ext||(strcasecmp(ext,".mp3")&&strcasecmp(ext,".ogg")&&strcasecmp(ext,".wav")))return 0;
+ strcpy(path,ref);return 1;
+}
 static void readFolder(const char*path,int group){
  DIR*d=opendir(path);if(!d)return;
  int first=totalTracks;struct dirent*de;
  while(totalTracks<RECORDS&&(de=readdir(d))){
   if(de->d_name[0]=='.')continue;
   const char*ext=strrchr(de->d_name,'.');
-  if(!ext||(strcasecmp(ext,".ogg")&&strcasecmp(ext,".wav")&&strcasecmp(ext,".mp3")))continue;
+  int link=ext&&!strcasecmp(ext,".mnxref");
+  if(!ext||(!link&&strcasecmp(ext,".ogg")&&strcasecmp(ext,".wav")&&strcasecmp(ext,".mp3")))continue;
   char*p=files[totalTracks];struct stat st;
   if(snprintf(p,512,"%s/%s",path,de->d_name)>=512||stat(p,&st)||!S_ISREG(st.st_mode))continue;
+  if(link&&(!musicReference(p)||stat(p,&st)||!S_ISREG(st.st_mode)))continue;
   totalTracks++;
  }
  closedir(d);qsort(files+first,totalTracks-first,512,byName);
@@ -49,12 +64,13 @@ static void scanMusic(void){
 }
 // Re-scan after a playlist or download is written, keeping the current song.
 static void musicReload(void){
+ char group[160]={0};if(track>=0&&track<totalTracks)strcpy(group,folders[groupOf[track]]);
  char keep[512]={0};int wasLocal=track>=BUILTINS;
  if(track>=0&&track<totalTracks&&wasLocal)snprintf(keep,sizeof keep,"%s",files[track]);
  totalTracks=BUILTINS;folderCount=1;strcpy(folders[0],"Minecraft");scannedMusic=0;
  scanMusic();
  if(wasLocal){
-  for(int i=BUILTINS;keep[0]&&i<totalTracks;i++)if(!strcmp(files[i],keep)){
+  for(int pass=0;pass<2;pass++)for(int i=BUILTINS;keep[0]&&i<totalTracks;i++)if(!strcmp(files[i],keep)&&(pass||!strcmp(group,folders[groupOf[i]]))){
    track=i;if(playingIndex>=0)playingIndex=i;return;
   }
   track=0;if(playingIndex>=0)playingIndex=0;
@@ -63,7 +79,21 @@ static void musicReload(void){
 static const char *folderLabel(int group){
  return !strcmp(folders[group],MUSIC_DOWNLOADS)?tr("Загрузки"):folders[group];
 }
+// Keep paths instead of transient indices, as downloads can reorder the library.
+static struct {int builtin;char path[512];} songQueue[32];
+static int queueSize;
+static void enqueueSong(int index){
+ if(queueSize>=32||index<0||index>=totalTracks)return;
+ songQueue[queueSize].builtin=index<BUILTINS?index:-1;
+ strcpy(songQueue[queueSize++].path,files[index]);
+}
 static int songNext(int dir,int playlist){
+ while(!playlist&&dir>=0&&queueSize){
+  int i=songQueue[0].builtin;
+  if(i<0)for(int j=BUILTINS;j<totalTracks;j++)if(!strcmp(songQueue[0].path,files[j])){i=j;break;}
+  --queueSize;memmove(songQueue,songQueue+1,queueSize*sizeof *songQueue);
+  if(i>=0)return i;
+ }
  int g=groupOf[track];
  if(playlist)g=mod(g+dir,folderCount);
  int first=0;while(first<totalTracks&&groupOf[first]!=g)first++;

@@ -40,7 +40,7 @@ static int compareEntries(const void*l,const void*r){
 static void rebuild(int preserve){
  int old=count?mod(indexGame,count):0,id=preserve&&count?list[old]:-1;
  count=0;
- for(int i=0;i<ng;i++)if((!filtered||entries[i].liked)&&matches(entries[i].name))list[count++]=i;
+ for(int i=0;i<ng;i++)if(inCollection(entries[i].id)&&(!filtered||entries[i].liked)&&matches(entries[i].name))list[count++]=i;
  if(count>1)qsort(list,count,sizeof *list,compareEntries);
  indexGame=preserve&&old<count?old:0;
  if(id>=0)for(int i=0;i<count;i++)if(list[i]==id){indexGame=i;break;}
@@ -52,7 +52,7 @@ static void updateResult(int id){
  for(int k=0;k<count;k++)if(list[k]==id){
   --count;memmove(list+k,list+k+1,(count-k)*sizeof *list);break;
  }
- if((!filtered||entries[id].liked)&&matches(entries[id].name)){
+ if(inCollection(entries[id].id)&&(!filtered||entries[id].liked)&&matches(entries[id].name)){
   int lo=0,hi=count;
   while(lo<hi){
    int m=(lo+hi)/2;

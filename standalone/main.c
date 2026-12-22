@@ -461,7 +461,7 @@ static void action(void){
  if(!opened){
   if(sel<0||zoom>.02f)return;
   focus=sel;aim(sel);opened=true;count=0;slide=indexGame=0;msg=0;
-  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  collection=grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
   if(focus==6)scanMusic();
   if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
   if(focus==2){settingsPage=0;settingsRow=0;setting=0;}
@@ -755,11 +755,16 @@ int main(void){
   }
   if(libraryMenu&&!locked){
    if(down&(HidNpadButton_B|HidNpadButton_X))libraryMenu=0;
-   else if(pulse.y)libraryRow=mod(libraryRow+pulse.y,5);
+   else if(pulse.y)libraryRow=mod(libraryRow+pulse.y,6);
+   else if(libraryRow==5&&pulse.x)folderChoice=mod(folderChoice+pulse.x,5);
+   else if(libraryRow==5&&folderChoice&&count&&(down&HidNpadButton_Y)){
+    unsigned *bits=membership(entries[list[mod(indexGame,count)]].id,1);
+    if(bits){*bits^=1u<<(folderChoice-1);dirty=1;rebuild(1);audioSfx(SFX_CLICK);}
+   }
    else if(down&HidNpadButton_A)applyLibraryOption();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
   }else if(opened&&focus==0&&!launchEntry&&!contextEntry&&!locked&&(down&HidNpadButton_X)){
-   libraryMenu=1;libraryRow=0;detail=0;clearNotice();
+   libraryMenu=1;folderChoice=collection;libraryRow=0;detail=0;clearNotice();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
   }
   if((down&HidNpadButton_ZL)&&!launchEntry){

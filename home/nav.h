@@ -1,5 +1,5 @@
 // One gesture produces one axis. Release the previous gesture on menu transitions.
-typedef struct {int context,axis,blocked;float wait;} NavState;
+typedef struct {int context,axis,blocked;float wait,held;} NavState;
 typedef struct {int x,y,first;} NavPulse;
 static NavPulse menuPulse(NavState*s,int context,int dx,int dy,int x,int y,float dt,int fast){
  NavPulse out={0};
@@ -18,9 +18,10 @@ static NavPulse menuPulse(NavState*s,int context,int dx,int dy,int x,int y,float
  if(s->context!=context){s->context=context;s->blocked=s->axis!=0;s->axis=0;}
  if(!dir){s->blocked=s->axis=0;return out;}
  if(s->blocked)return out;
+ s->held=s->axis==dir?s->held+dt:0;
  s->wait-=dt;
  if(s->axis==dir&&s->wait>0)return out;
  out=(NavPulse){dx,dy,s->axis!=dir};
- s->axis=dir;s->wait=out.first?.34f:fast&&dx?.055f:.155f;
+ s->axis=dir;s->wait=out.first?.34f:fast&&dx?.055f:s->held>1.3f?.068f:s->held>.72f?.105f:.155f;
  return out;
 }

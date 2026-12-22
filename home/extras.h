@@ -63,7 +63,7 @@ static void songChange(int dir,int playlist){
  int previous=track;
  track=songNext(dir,playlist);selectMusic();audioApply();dirty=1;
  if(previous!=track){
-  discOffset=opened&&focus==6&&!playlist&&(dir||playMode==0)?discOffset-(dir?dir:1):0;
+  discOffset=groupOf[previous]==groupOf[track]&&opened&&focus==6&&!playlist&&(dir||playMode==0)?discOffset-(dir?dir:1):0;
  }
  if(previous!=track||!dir){
   char name[96];snprintf(name,sizeof name,"%.38s",tracks[track]);

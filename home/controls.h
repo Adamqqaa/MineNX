@@ -31,7 +31,7 @@ static int layoutHints(const char *s,int x,int y,bool paint){
  }
  return x-start;
 }
-static void hintStrip(const char *s,int y){
+static void buildHintStrip(const char *s,int y){
  int w=layoutHints(s,0,y,false);
  if(w>1230){
   int first=used;
@@ -44,6 +44,22 @@ static void hintStrip(const char *s,int y){
  rectangle(x-18,y-13,w+36,52,rgba(224,10,19,24));
  rectangle(x-18,y+39,w+36,2,rgb(63,113,104));
  layoutHints(s,x,y,true);
+}
+// Cache unmodified vertices. Opacity and launch fades run on the frame copy.
+static void hintStrip(const char *s,int y){
+ static char previous[384];
+ static Ui vertices[960];
+ static int lastY,n;
+ if(n&&lastY==y&&!strcmp(s,previous)&&used+n<=8192){
+  memcpy(ui+used,vertices,n*sizeof *vertices);used+=n;return;
+ }
+ int first=used;
+ buildHintStrip(s,y);
+ int count=used-first;
+ if(count>0&&count<=960&&used<8187&&strlen(s)<sizeof previous){
+  memcpy(vertices,ui+first,count*sizeof *vertices);
+  strcpy(previous,s);n=count;lastY=y;
+ }
 }
 static void keyHints(const char *s,int y){
  if(noticeTime>0)label(notice,y,1,rgb(255,215,120));

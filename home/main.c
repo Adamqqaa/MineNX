@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "0.23.22"
+#define MINENX_VERSION "0.24.0"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -99,9 +99,34 @@ static AccountUid selectedAccount;
 #include "home.h"
 static int appMode(void){return appletGetAppletType()==AppletType_Application;}
 static AppletHookCookie appletCookie;
+static HidVibrationDeviceHandle motors[2];
+static u64 pulseEnd;
+static bool away;
+static void stopPulse(void){
+ if(!pulseEnd)return;
+ HidVibrationValue off={0,160,0,320};
+ for(int i=0;i<2;i++)hidSendVibrationValue(motors[i],&off);
+ pulseEnd=0;
+}
+static void tapFeedback(PadState *pad){
+ if(!haptic)return;
+ bool allowed=false;
+ if(R_FAILED(hidIsVibrationPermitted(&allowed))||!allowed)return;
+ HidNpadIdType id=pad->active_handheld?HidNpadIdType_Handheld:HidNpadIdType_No1;
+ unsigned styles=hidGetNpadStyleSet(id);
+ unsigned supported=styles&(HidNpadStyleTag_NpadHandheld|HidNpadStyleTag_NpadFullKey|HidNpadStyleTag_NpadJoyDual);
+ if(!supported)return;
+ stopPulse();
+ if(R_FAILED(hidInitializeVibrationDevices(motors,2,id,supported&-supported)))return;
+ HidVibrationValue tap={.065f,165,.10f,315};
+ for(int i=0;i<2;i++)hidSendVibrationValue(motors[i],&tap);
+ pulseEnd=armGetSystemTick()+armGetSystemTickFreq()/24;
+}
 static void appletHookCb(AppletHookType type,void*param){
  (void)param;
  if(type==AppletHookType_OnFocusState){
+  stopPulse();
+  away=appletGetFocusState()==AppletFocusState_Background;
   if(appletGetFocusState()==AppletFocusState_InFocus&&!locked)audioResume();else audioPause();
  }
  else if(type==AppletHookType_OnResume)wakeRequest=1;
@@ -125,8 +150,9 @@ static void launchGameId(uint64_t id){
  }
  if(!id){showNotice(tr("У этой игры нет идентификатора"));return;}
  if(suspended){promptClose(id);return;}
- if(!trace)save();
- homeCommand(1,id);
+ uint64_t previous=lastTitle;
+ lastTitle=id;dirty=1;
+ if(!homeCommand(1,id))lastTitle=previous;
 }
 extern bool prepareHomebrew(void);
 static void launchNro(const char*path){
@@ -314,8 +340,15 @@ static void spark(P pos,float radius,float strength,int ender){
 }
 #include "nature.h"
 #include "cat.h"
-static void motes(float a){
- if(dark>.02f&&cy>0)for(int j=0;j<28;j++){
+static void motes(float a,int visible){
+ if(sceneEffects&&visible&&!locked&&dark<.7f&&rain<.6f){
+  for(int j=0;j<20;j++){
+   float t=seconds*.36f+j*2.39f;
+   spark((P){(j%7-3)*.51f+.12f*sinf(t),1.85f+.69f*cosf(.8f*t),-3.1f-.23f*(j%5),0,0},
+         3,(.18f+.13f*sinf(1.7f*t))*(1-dark)*(1-rain),0);
+  }
+ }
+ if(sceneEffects&&visible&&dark>.02f&&cy>0)for(int j=0;j<28;j++){
   float t=seconds*(.68f+.08f*(j%5))+j*23.f;
   float pulse=ease((sinf(t*1.7f)+.3f)*.8f);
   spark((P){(j%7-3)*.84f+.42f*cosf(t),1.85f+.85f*sinf(t*.75f),-6-j%4+.32f*sinf(t),0,0},17,dark*pulse*(1-rain),0);
@@ -349,10 +382,12 @@ static const char *gameHints(void){
 #include "inventory.h"
 #include "library_menu.h"
 #include "music.h"
-static void hud(float a){
+static void hud(float a,int visible){
+ motes(a,visible);
+ if(visible){
  if(menusReady&&!region)gardenBee();
- motes(a);
- if(region==1&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
+
+ if(region==1&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f||fabsf(pt.x)>pt.z*1.03f||fabsf(pt.y)>pt.z*.59f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
  if(rain>.015f&&cy>0&&region!=1)for(int j=0;j<320;j++){
   float z=-5.3f-(j*73%137)*.043f;
   float y=5-fmodf(seconds*(8+j%4)+j*.731f,5);
@@ -369,13 +404,14 @@ static void hud(float a){
  if(x>=0&&x<W&&y>=0&&y<H)quad(PETAL+j%12,x*2,y*2,12,12,1.001877f-.120113f*q.z,~0u);
  }
 
+ }
  uiStart=used;bookStart=bookEnd=0;
- if(!menusReady||locked||quick||contextEntry)return;
+ if(!menusReady||locked||quick||contextEntry||libraryMenu)return;
  if(travelling){travelMenu();return;}
  petLabel();
  if(lookingAtMap()&&shown)label(tr("A  Карта мира"),418,1,~0u);
  if(preview){label(tr("Отпустите Y для возврата"),654,1,~0u);return;}
- if(region!=1)droplets();
+ if(visible&&sceneEffects&&region!=1)droplets();
  if(opened||a>0){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
@@ -478,12 +514,22 @@ static void navigate(int step){
  clearNotice();
  audioSfx(SFX_CLICK);
 }
+static int rememberedEntry[9],rememberedSlot[9];
+static void rememberCarousel(void){
+ if(!opened||focus<0||focus>=9||!count)return;
+ int i=mod(indexGame,count);
+ if(focus==0||focus==8)rememberedEntry[focus]=list[i]+1;
+ else if(focus==1||focus==3)rememberedSlot[focus]=i;
+}
 static void action(void){
  helpTime=3;
  if(!opened){
   if(sel<0||zoom>.02f)return;
   focus=sel;aim(sel);opened=true;count=0;slide=indexGame=0;msg=0;
-  grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  collection=grid=order=0;query[0]=0;detail=0;filtered=0;if(focus==1)count=8;else if(focus==3)count=4;else if(focus==5)count=3;else if(focus==0){gamesList();grid=defaultGrid;}else if(focus==8)for(int j=1536;j<total;j++)list[count++]=j;
+  if(focus==0||focus==8){
+   for(int i=0;i<count;i++)if(list[i]+1==rememberedEntry[focus]){slide=indexGame=i;break;}
+  }else if(focus==1||focus==3)slide=indexGame=rememberedSlot[focus];
   if(focus==6)scanMusic();
   if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
   if(focus==2){fromShulker=0;settingsPage=0;settingsRow=0;setting=0;}
@@ -615,7 +661,7 @@ static void draw(void){
  glClearColor((132-112*dark+144*dusk-26*rain*(1-dark))/255,
   (198-164*dark+16*dusk-66*rain*(1-dark))/255,
   (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
- glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,0);sceneLighting(dark,rain,dusk);
+ glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,sceneEffects?1.f+fmodf(seconds,256.f):0.f);sceneLighting(dark,rain,dusk);
  glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
  float lid=locked?0:ease(zoom*1.75f);
  glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
@@ -667,7 +713,7 @@ static void draw(void){
  if(!locked)glDrawElements(GL_TRIANGLES,72,GL_UNSIGNED_SHORT,(void*)(SECTOR_BYTES-144));
  glDepthMask(GL_TRUE);glDisable(GL_BLEND);}
  bedCat(freeLookAtCat());
- hud(a);
+ hud(a,clip);
  if(libraryMenu&&!locked)drawLibraryMenu();
  if(quick)drawQuick();
  else if(!opened&&!locked&&noticeTime>0)label(notice,445,1,rgb(255,215,120));
@@ -705,7 +751,16 @@ static void draw(void){
  flushUI();
 }
 #ifdef __SWITCH__
-static void stage(const char*s){FILE*f=fopen("sdmc:/MineNX-boot.log","a");if(f){fprintf(f,"%s\n",s);fclose(f);}}
+static void stage(const char*s){
+ static int checked;
+ if(!checked){
+  struct stat st;checked=1;
+  if(!stat("sdmc:/MineNX-boot.log",&st)&&st.st_size>262144){
+   remove("sdmc:/MineNX-boot.old.log");
+   rename("sdmc:/MineNX-boot.log","sdmc:/MineNX-boot.old.log");
+  }
+ }
+ FILE*f=fopen("sdmc:/MineNX-boot.log","a");if(f){fprintf(f,"%s\n",s);fclose(f);}}
 #include <malloc.h>
 static void memorySample(void){
  if(!trace)return;
@@ -721,7 +776,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("0.23.22 main");
+ stage("0.24.0 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -732,7 +787,9 @@ int main(void){
  stage("First frame");library();natureInit();catInit();accountsStart();systemStart();systemPoll();beginServices();stage("Font loaded");
  stage(accountStarted?"Account ready":"Account unavailable");
  stage((psmStarted)?"Status services ready":"Status services partial");
- if(!trace)optionsLoad();
+ if(!trace){cleanupPending();optionsLoad();}
+ if(recoveringSettings)stage("Recovered settings from backup");
+ if(suspended)lastTitle=suspended;
  systemPoll();
  featuresInit();wardrobeInit();loadProfile();
  if(startLocked){lockScreen();audioPaused=1;}
@@ -744,9 +801,14 @@ int main(void){
  while(appletMainLoop()){
   u64 now=armGetSystemTick();float real=(float)(now-prev)/armGetSystemTickFreq();float dt=clamp(real,.001f,.1f);prev=now;
   elapsed+=real;frames++;if(elapsed>=.6f){fps=(int)clamp(frames/elapsed+.5f,0,99);elapsed=0;frames=0;}
+  if(pulseEnd&&now>=pulseEnd)stopPulse();
+  rememberCarousel();
   pollHome();if(quitRequested)break;
+  if(away&&!wakeRequest){
+   svcSleepThread(33000000);continue;
+  }
   pollSkin(0);musicPoll();padUpdate(&pad);u64 down=padGetButtonsDown(&pad),held=padGetButtons(&pad);
-  if(wakeRequest){travelling=0;wakeRequest=0;lockScreen();systemPoll();}
+  if(wakeRequest){away=false;musicOpen=0;quick=0;contextEntry=NULL;libraryMenu=0;travelling=0;wakeRequest=0;lockScreen();systemPoll();}
   if(locked){
    if(!held)readyUnlock=1;
    if(readyUnlock&&down){opened=false;grid=0;preview=0;newsOpen=0;libraryMenu=0;zoom=0;aim(0);locked=0;unlockFade=1;audioResume();audioSfx(SFX_ORB);helpTime=3;}
@@ -797,7 +859,7 @@ int main(void){
   wasConnected=connected;}
   int mapModal=travelling;
   HidAnalogStickState left=padGetStickPos(&pad,0),right=padGetStickPos(&pad,1);
-  int context=locked||unlockFade>0||launchEntry?50:travelling?40:libraryMenu?32:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
+  int context=locked||unlockFade>0||launchEntry?50:travelling?40:musicOpen?60+musicTab:libraryMenu?32:quick?30:contextEntry?31:grid?20:opened?1+focus:0;
   int dx=!!(held&HidNpadButton_Right)-!!(held&HidNpadButton_Left);
   int dy=!!(held&HidNpadButton_Down)-!!(held&HidNpadButton_Up);
   int shoulder=!!(down&HidNpadButton_R)-!!(down&HidNpadButton_L);
@@ -830,11 +892,16 @@ int main(void){
   }
   if(libraryMenu&&!locked){
    if(down&(HidNpadButton_B|HidNpadButton_X))libraryMenu=0;
-   else if(pulse.y)libraryRow=mod(libraryRow+pulse.y,5);
+   else if(pulse.y)libraryRow=mod(libraryRow+pulse.y,6);
+   else if(libraryRow==5&&pulse.x)folderChoice=mod(folderChoice+pulse.x,5);
+   else if(libraryRow==5&&folderChoice&&count&&(down&HidNpadButton_Y)){
+    unsigned *bits=membership(entries[list[mod(indexGame,count)]].id,1);
+    if(bits){*bits^=1u<<(folderChoice-1);dirty=1;rebuild(1);audioSfx(SFX_CLICK);}
+   }
    else if(down&HidNpadButton_A)applyLibraryOption();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
   }else if(opened&&focus==0&&!launchEntry&&!contextEntry&&!locked&&(down&(HidNpadButton_X|HidNpadButton_Y))){
-   libraryMenu=1;libraryRow=0;detail=0;clearNotice();
+   libraryMenu=1;folderChoice=collection;libraryRow=0;detail=0;clearNotice();
    down=held=0;pulse=(NavPulse){0};shoulder=0;
   }
   if((down&HidNpadButton_ZL)&&!launchEntry){
@@ -850,7 +917,7 @@ int main(void){
   }
   preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
   int modal=libraryMenu||closeState||mapModal||preview||quick||contextEntry||musicOpen||locked||unlockFade>0;
-  if(musicOpen){
+  if(musicOpen&&!locked&&unlockFade<=0){
    musicInput(down,pulse.y,shoulder);
   }else if(quick||contextEntry){
    int v=pulse.y;
@@ -879,7 +946,7 @@ int main(void){
   }else if(grid){
    if(shoulder)moveGrid(0,0,shoulder);
    else if(pulse.x||pulse.y)moveGrid(pulse.x,pulse.y,0);
-  }else if(opened&&(focus==5||focus==3)){
+  }else if(opened&&(focus==5||focus==3||focus==0||focus==8||focus==1||focus==6)){
    if(pulse.x||pulse.y)navigate(pulse.x?pulse.x:pulse.y);
   }else if(pulse.x)navigate(pulse.x);
   if(down&HidNpadButton_B){
@@ -894,7 +961,7 @@ int main(void){
    else if(opened){int changed=dirty;if(!trace)save();if(!trace&&changed&&!saveError&&focus==2)toast(tr("Настройки сохранены"),TABLE_ITEM);if(!saveError||focus!=2||msg>0){audioSfx((focus==0||focus==1||focus==8)?SFX_CHEST_CLOSE:SFX_CLICK);opened=false;grid=0;}else msg=3;}
    else {audioSfx(SFX_CLICK);aim(0);}
   }
-  else if(down&HidNpadButton_A)action();
+  else if(down&HidNpadButton_A){int wasOpen=opened;action();if(!wasOpen&&opened)tapFeedback(&pad);}
   if(opened&&(focus==1||focus==8)&&(down&HidNpadButton_X)){detail=!detail;audioSfx(SFX_CLICK);}
 
   if(quitRequested)break;
@@ -909,6 +976,8 @@ int main(void){
   if(seconds-statusAt>=1.0f){systemPoll();statusAt=seconds;}
   draw();if(!eglSwapBuffers(display,surface))break;
  }
+ stopPulse();
+ if(musicNetAlive){atomic_store(&musicCancel,1);pthread_join(musicNetThread,NULL);musicNetAlive=0;}
  memorySample();pollSkin(1);stopIcons();if(pdmState==1)pdmqryExit();endScan();if(!trace)save();appletUnhook(&appletCookie);audioStop();endServices();systemStop();accountsStop();if(nsOK)nsExit();glDeleteBuffers(1,&catBuffer);glDeleteProgram(skyProgram);glDeleteProgram(program);glDeleteProgram(overlay);glDeleteTextures(1,&image);
  GLuint buffers[]={mesh,indices,stream};glDeleteBuffers(3,buffers);finishDisplay();return 0;
 }
