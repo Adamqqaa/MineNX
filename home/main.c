@@ -31,7 +31,7 @@ static U raw[1000000];
 #define W 640
 #define H 360
 #define PI 3.14159265f
-#define MINENX_VERSION "1.0.0"
+#define MINENX_VERSION "1.0.1"
 static float yaw,pitch=-.202f,goalY,goalP=-.202f,zoom,slide,seconds,dark;
 
 static int sel=0,focus,indexGame,list[2048],count,album,shown=1,night=2,weather=2,flakes=1;
@@ -64,7 +64,6 @@ static void aim(int i){sel=mod(i,9);autoAim=true;goalY=yAngle(sel);goalP=pAngle(
 #include "gpu.h"
 
 static float rain,clockDark;
-static int calendarMonth=4;
 static int shower,stormChance,skinAction;
 static void climate(int hour,int minute,uint64_t epoch){
  float h=hour+minute/60.f;
@@ -81,7 +80,6 @@ static int filtered,preview;
 static int defaultGrid,sensitivity=100,bedColor,boxColor=8,catStyle,wood,track;
 static int locked,wakeRequest;static char today[64]="";
 static void lockDate(int day,int month,int year){
- calendarMonth=month;
  static const char *months[]={"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
  if(month>=1&&month<=12)snprintf(today,sizeof today,"%d %s %d",day,tr(months[month-1]),year);
 }
@@ -351,20 +349,6 @@ static void spark(P pos,float radius,float strength,int ender){
 #include "cat.h"
 static void motes(float a,int visible){
  if(sceneEffects&&visible&&!locked&&dark<.7f&&rain<.6f){
-  float angle=clamp(((night==2?localHour:12)-6)/12.f,0,1)*PI;
-  // Tapered translucent shafts stop at the room depth buffer.
-  for(int k=0;k<3;k++){
-   Ui corner[4];int ok=1;
-   for(int i=0;i<4;i++){
-    float reach=(i&2)?2.4f:.06f;
-    float x=(k-1)*1.26f+(i&1?.21f:-.21f)-reach*.82f*cosf(angle);
-    P pt=view((P){x,3.75f-reach*(.22f+.63f*sinf(angle)),-4.5f+reach,0,0});
-    if(pt.z<.3f){ok=0;break;}
-    P p=proj(pt);
-    corner[i]=(Ui){2*p.x,2*p.y,1.001877f-.120113f*p.z,.5f,.5f,rgba(i&2?0:20*(1-dark)*(1-rain),255,224,153)};
-   }
-   if(ok&&used+6<=8192)for(int i=0;i<6;i++)ui[used++]=corner[(int[]){0,1,2,2,1,3}[i]];
-  }
   for(int j=0;j<20;j++){
    float t=seconds*.36f+j*2.39f;
    spark((P){(j%7-3)*.51f+.12f*sinf(t),1.85f+.69f*cosf(.8f*t),-3.1f-.23f*(j%5),0,0},
@@ -405,40 +389,13 @@ static const char *gameHints(void){
 #include "inventory.h"
 #include "library_menu.h"
 #include "music.h"
-// Reuse the last opaque menu during a short close transition. No framebuffer copy.
-static Ui closingMenu[3072];
-static int closingCount,menuKind;
-static float transition;
-static void transitionUI(void){
- int kind=guide?100+guide:devices?99:quick?98:contextEntry?97:libraryMenu?96:musicOpen?95:travelling?94:opened?focus+1:0;
- if(locked||launchEntry||preview||unlockFade>0){closingCount=menuKind=0;return;}
- if(kind!=menuKind){transition=.15f;menuKind=kind;}
- if(kind){
-  int n=used-uiStart;
-  if(n>0&&n<=3072){
-   if(n!=closingCount||transition<1||kind<=99)
-    memcpy(closingMenu,ui+uiStart,n*sizeof *ui);
-   closingCount=n;
-  }
-  else closingCount=0;
- }else if(closingCount&&transition<1&&uiStart+closingCount<8192){
-  memcpy(ui+uiStart,closingMenu,closingCount*sizeof *ui);used=uiStart+closingCount;
- }else{closingCount=0;return;}
- float a=kind?ease(transition):1-ease(transition);
- if(a<1)for(int j=uiStart;j<used;j++){
-  ui[j].y+=12*(1-a);
-  ui[j].color=(ui[j].color&0xffffff)|((U)((ui[j].color>>24)*a)<<24);
- }
-}
-
 static void hud(float a,int visible){
  motes(a,visible);
  if(visible){
- if(menusReady&&!region&&(!seasons||(calendarMonth>=3&&calendarMonth<=11)))gardenBee();
+ if(menusReady&&!region)gardenBee();
 
- int winter=seasons&&!region&&(calendarMonth==12||calendarMonth<3);
- if((region==1||winter)&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f||fabsf(pt.x)>pt.z*1.03f||fabsf(pt.y)>pt.z*.59f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
- if(!winter&&rain>.015f&&cy>0&&region!=1)for(int j=0;j<320;j++){
+ if(region==1&&cy>0)for(int j=0;j<180;j++){float y=5-fmodf(seconds*(.8f+.12f*(j%5))+j*.731f,5);P pt=view((P){(j*97%317-158)*.04f+.24f*sinf(seconds+j),y,-5.4f-j%13});if(pt.z<.3f||fabsf(pt.x)>pt.z*1.03f||fabsf(pt.y)>pt.z*.59f)continue;P q=proj(pt);quad(-1,q.x*2,q.y*2,4,4,1.001877f-.120113f*q.z,rgba(185,234,248,255));}
+ if(rain>.015f&&cy>0&&region!=1)for(int j=0;j<320;j++){
   float z=-5.3f-(j*73%137)*.043f;
   float y=5-fmodf(seconds*(8+j%4)+j*.731f,5);
   P pt=view((P){(j*97%317-158)*.032f+.048f*y,y,z,0,0});
@@ -448,7 +405,7 @@ static void hud(float a,int visible){
   quad(-1,x,y0,2,clamp(130*q.z,6,36),1.001877f-.120113f*q.z,
        rgba((int)(rain*(90+j%55)*(1-.42f*dark)),148,191,255));
  }
- if(flakes&&!winter&&!region)for(int j=0;j<52-40*rain;j++){
+ if(flakes&&!region)for(int j=0;j<52-40*rain;j++){
  P pt=view((P){6*sinf(31*j+.13f*seconds),5-fmodf(seconds*.38f+.723f*j,5),-7+1.6f*cosf(73*j),0,0});
  if(pt.z<.1f)continue;P q=proj(pt);int x=q.x,y=q.y;
  if(x>=0&&x<W&&y>=0&&y<H)quad(PETAL+j%12,x*2,y*2,12,12,1.001877f-.120113f*q.z,~0u);
@@ -461,7 +418,7 @@ static void hud(float a,int visible){
  petLabel();
  if(lookingAtMap()&&shown)label(tr("A  Карта мира"),418,1,~0u);
  if(preview){label(tr("Отпустите Y для возврата"),654,1,~0u);return;}
- if(visible&&sceneEffects&&region!=1&&!(seasons&&!region&&(calendarMonth==12||calendarMonth<3)))droplets();
+ if(visible&&sceneEffects&&region!=1)droplets();
  if(opened||a>0){
   if(focus!=7)rectangle(0,0,1280,720,rgba((int)((focus==2||focus==5?185:148)*a),0,0,0));
   if(focus==0&&(grid||(!opened&&defaultGrid))){if(opened)inventory();return;}
@@ -492,20 +449,7 @@ static void hud(float a,int visible){
    }
    keyHints(focus==0?gameHints():tr("L / R  Листать     A  Запустить     X Сведения     B  Назад"),674);
   }else if(focus==2){
-   if(zoom<.8f&&settingsPage==0&&!settingsRow){
-    // Assemble the settings icons above the workbench, then slide them to the tab bar.
-    int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM,BOX_ITEM,CHEST_ITEM};
-    float start=ease(zoom*3),spread=ease((zoom-.37f)/.43f);
-    P p=view((P){target[2].x,1.05f,target[2].z});
-    P q=p.z>.2f?proj(p):(P){320,230,0};
-    for(int k=0;k<9;k++){
-     int x=2*q.x+(640+(k%3-1)*74-2*q.x)*start;
-     int y=2*q.y+(345+(k/3-1)*74-2*q.y)*start;
-     int side=64*start*(1-spread);
-     if(side>4)enderSlot(x-side/2,y-side/2,side,0);
-     if(k<7)sprite(icons[k],x+(118+174*k-x)*spread-18,y+(138-y)*spread-18,36*start,36*start);
-    }
-   }else drawSettings();
+   drawSettings();
   }else if(focus==3){
    int j=mod(indexGame,count);
    carouselHeader(tr("Альбом и картины"),hotItem(focus),j,count);
@@ -570,7 +514,7 @@ static void navigate(int step){
   if((focus<2||focus==3||focus==8)&&count){indexGame+=step;if(abs(indexGame)>1000){int delta=indexGame-mod(indexGame,count);indexGame-=delta;slide-=delta;}}
   if(focus==4){bookPage=mod(bookPage+step,4);pageTurn=1;audioSfx(SFX_PAGE);return;}
   if(focus==6)songChange(step,0);
-  if(focus==2){settingsPage=mod(settingsPage+step,TAB_COUNT);if(settingsPage==5)readBrightness();if(settingsRow>=rowCount())settingsRow=0;setting=rowOption();}
+  if(focus==2){settingsPage=mod(settingsPage+step,TAB_COUNT);if(settingsPage==5)readBrightness();settingsRow=0;setting=rowOption();}
   detail=0;
   msg=0;
  }else aim(sel<0?0:roomOrder[mod(roomSlot(sel)+step,9)]);
@@ -595,7 +539,7 @@ static void action(void){
   }else if(focus==1||focus==3)slide=indexGame=rememberedSlot[focus];
   if(focus==6)scanMusic();
   if(focus==4){bookPage=0;pageTurn=0;audioSfx(SFX_PAGE);}
-  if(focus==2){fromShulker=0;settingsPage=0;settingsRow=0;setting=0;}
+  if(focus==2){fromShulker=0;settingsPage=0;settingsRow=0;setting=rowOption();}
   clearNotice();
   if(focus==0||focus==1||focus==8)audioSfx(SFX_CHEST_OPEN);
   else if(focus==2)audioSfx(SFX_CLICK);
@@ -640,8 +584,6 @@ static void tick(float dt,float rx,float ry){
  atmosphere(dt);playerTick(dt);
  if(toastAge>0)toastAge-=dt;
  float motion=dt*animationPct*.01f;
- transition=fminf(1,transition+motion*9);
- if(travelling)mapAge+=motion;
  if(travelling)pinX+=(destination-pinX)*(1-expf(-motion*18));
  if(pageTurn>0)pageTurn=fmaxf(0,pageTurn-motion*4);
  seconds+=dt;msg-=dt;if(noticeTime>0)noticeTime-=dt;float f=1-expf(-(autoAim?motion*14:dt*28));
@@ -710,7 +652,11 @@ static void draw(void){
   int room=setting==21||setting==23;
   cam=room?(Vec){.53f,1.28f,.53f}:(Vec){0,1.62f,.65f};
   direction=room?-2.35619449f:0;p=room?-.048f:.11f;
-  if(setting==26){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
+  if(setting==13||setting==14||setting==17||setting==20){
+   int object=setting==13?5:setting==14?1:setting==17?3:0;
+   direction=yAngle(object);p=pAngle(object);
+  }
+  if(setting==26||setting==15){cam=(Vec){1,1.55f,1.35f};direction=-PI;p=-.24f;}
  }
  if(locked||unlockFade>0){
   float blend=locked?1.f:ease(unlockFade);
@@ -729,10 +675,6 @@ static void draw(void){
   (198-164*dark+16*dusk-66*rain*(1-dark))/255,
   (250-177*dark-46*dusk-96*rain*(1-dark))/255,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  glEnable(GL_DEPTH_TEST);glUseProgram(program);glUniform2f(uStorm,flash,sceneEffects?1.f+fmodf(seconds,256.f):0.f);sceneLighting(dark,rain,dusk);
- float sunAngle=clamp(((night==2?localHour:12)-6)/12.f,0,1)*PI;
- int season=seasons?((calendarMonth%12)/3+3)%4:0;
- glUniform4f(dayBeam,.82f*cosf(sunAngle),.22f+.63f*sinf(sunAngle),
-             sceneEffects?(1-dark)*(1-rain):0,season);
  glUniform3f(uCam,cam.x,cam.y,cam.z);glUniform4f(uAngle,cy,sy,cp,sp);
  float lid=locked?0:ease(zoom*1.75f);
  glUniform4f(uFx,focus==0?1:focus==8?2:0,cosf(lid*PI*.5f),sinf(lid*PI*.5f),focus==1?lid:0);
@@ -790,7 +732,6 @@ static void draw(void){
  else if(!opened&&!locked&&noticeTime>0)label(notice,445,1,rgb(255,215,120));
  if(contextEntry)drawContext();
  if(!locked&&unlockFade<=0){if(guide)drawGuide();else if(devices)drawDevices();}
- transitionUI();
  if(!locked&&!travelling&&!launchEntry&&!guide&&!devices)toastDraw(quick);
  if((opacityPct<100||launchEntry)&&!locked&&!guide&&!devices){
   float fade=launchEntry?1-ease(launchAge/.22f):1;
@@ -849,7 +790,7 @@ int main(void){
  padConfigureInput(8,HidNpadStyleSet_NpadStandard);
  PadState pad;padInitializeDefault(&pad);
  padUpdate(&pad);trace=!!(padGetButtons(&pad)&HidNpadButton_Y);
- stage("1.0.0 main");
+ stage("1.0.1 main");
  if(!initDisplay()){bootLog("EGL failed",eglGetError(),false);finishDisplay();return 1;}
  stage("EGL ready");
  if(!initGL()){
@@ -1011,7 +952,7 @@ int main(void){
    }
    audioSfx(SFX_CLICK);
   }
-  preview=opened&&focus==2&&settingsPage==4&&!locked&&(held&HidNpadButton_Y);
+  preview=opened&&focus==2&&canPreview()&&!locked&&(held&HidNpadButton_Y);
   int modal=guide||devices||libraryMenu||closeState||mapModal||preview||quick||contextEntry||musicOpen||locked||unlockFade>0;
   if(musicOpen&&!locked&&unlockFade<=0){
    musicInput(down,pulse.y,shoulder);

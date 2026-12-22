@@ -10,9 +10,11 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-![Explore the room and open the jukebox](docs/v1/room.gif)
+![Quick menu, system apps, map, homebrew, jukebox and waking up in the taiga](docs/v1/room.webp)
 
-## HOME 1.0.0
+## HOME 1.0.1
+
+The cat stays on the bed again. The room and landscape use the lighting and colors from 0.24.1. The quick player, system controls and saved preferences carry over from 1.0.0.
 
 Open **Crafting table → MineNX** to set up the room. Press **A** to advance the quick tour, **L** to go back or **B** to skip it. The tour can be replayed from this tab.
 
@@ -22,18 +24,17 @@ Open **Crafting table → MineNX** to set up the room. Press **A** to advance th
 | ![MineNX settings](docs/v1/options.jpg) | ![Mini player](docs/v1/mini.jpg) |
 
 - **Ask for user on launch** is off by default. When enabled, a new game prompts for a Switch user. Resuming a suspended game skips the prompt.
-- **Seasons** changes outdoor colors and adds winter snow to the grove using the console calendar. **Let the cat roam** enables walks around the room. With the Switch clock selected, the sunlight moves across the room during the day.
 - **Idle power saving** is off by default. It requests 30 FPS after a minute of inactivity in the room and returns to a 60 FPS target on input. Resolution stays at 1280 × 720.
 - **Bluetooth Audio** lists paired devices on supported systems. Select Search to scan for 15 seconds. Press **A** on a device to connect or disconnect. Access depends on the system services available to HOME.
 - Press **ZL** in the room for the mini player and battery bars for a supported Joy-Con pair. Select Music to pause or resume with **A** and change tracks with **Left / Right**. Use **Album** to manage screenshots and videos in the system app.
 
-| Cat walks | World map |
+| Resting cat | World map |
 | --- | --- |
-| ![Cat beside the bed](docs/v1/cat.jpg) | ![Three destinations](docs/v1/map.jpg) |
+| ![Cat on the bed](docs/v1/cat.jpg) | ![Three destinations](docs/v1/map.jpg) |
 
 ## Install
 
-[MineNX HOME 1.0.0](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.0-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 1.0.1](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.1-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -117,7 +118,7 @@ Aim at the map above the bed and press **A**, or select the bed in the hotbar an
 | **Desert** | **Thunderstorm at night** |
 | ![Sand dunes and cacti](docs/screenshots/desert.jpg) | ![Rain outside the window at night](docs/screenshots/storm.jpg) |
 
-Choose **Графика → Время суток → Часы Switch** (Graphics → Time of day → Switch clock) at the crafting table to follow local time. The sun moves from sunrise to sunset. At night, look for shooting stars and one of eight moon phases calculated from the date. You can also lock the scene to day or night and switch with **−** in the room.
+Choose **Мир → Время суток → Часы Switch** (World → Time of day → Switch clock) at the crafting table to follow local time. The sun moves from sunrise to sunset. At night, look for shooting stars and one of eight moon phases calculated from the date. You can also lock the scene to day or night and switch with **−** in the room.
 
 Choose clear skies, rain, changing weather or a thunderstorm. Thunder follows each flash of lightning after a short delay. You can mute ambient sounds, including the fire and the cat’s purr, and adjust rain volume separately.
 
@@ -125,12 +126,12 @@ Choose clear skies, rain, changing weather or a thunderstorm. Thunder follows ea
 
 | Cat and wall map | World settings |
 | --- | --- |
-| ![A ginger cat with a name tag on the bed](docs/screenshots/cat.jpg) | ![Location, plants, armor stand, skin and cat name settings](docs/screenshots/world.jpg) |
+| ![A ginger cat with a name tag on the bed](docs/screenshots/cat.jpg) | ![Location, time, weather and petals](docs/v1/world.jpg) |
 
-- **Cat.** Pick one of 11 coats under Room. Enter up to 16 characters under World → Cat name. Look at the cat with the hotbar visible to see its name. Leave the field blank to hide it.
+- **Cat.** Pick one of 11 coats under Room. Enter up to 16 characters under Room → Cat name. Look at the cat with the hotbar visible to see its name. Leave the field blank to hide it.
 - **Furniture.** Choose from 16 colors each for the bed and shulker box. Wall options include cherry, oak, birch, spruce, dark oak and mangrove.
 - **Paintings and flowers.** Select the painting in the hotbar and press **Y** to cycle through three paintings. With the regular chest selected, **Y** cycles through the original arrangement and eight plant options.
-- **Armor stand.** Hide it, keep Steve or use your own skin. Under World → Skin by username, enter a Java Edition username or NameMC profile link. MineNX extracts the name, downloads the skin from Mojang and saves it on the card. This requires internet access.
+- **Armor stand.** Hide it, keep Steve or use your own skin. Under Room → Skin by username, enter a Java Edition username or NameMC profile link. MineNX extracts the name, downloads the skin from Mojang and saves it on the card. This requires internet access.
 - **Local skin.** Before launch, save a 64×64 or 64×32 PNG up to 128 KiB as `sdmc:/config/MineNX/skin.png`. Choose Armor stand → Custom skin.
 
 ## Music and clock
@@ -163,24 +164,30 @@ In **Queue**, press **ZR** to cycle between the library, upcoming tracks and fav
 
 | Quick menu | Interface settings |
 | --- | --- |
-| ![Brightness, volume and shortcuts](docs/screenshots/quick.jpg) | ![Hotbar, FPS, sensitivity, layout, animation speed and opacity](docs/screenshots/interface.png) |
+| ![Brightness, volume and shortcuts](docs/screenshots/quick.jpg) | ![Language, hotbar, layout, animation speed and opacity](docs/v1/interface.jpg) |
 
 Press **ZL** in the room to adjust brightness and volume, control music, open Controllers, Album or the crafting table, enter sleep mode or lock the screen. The lock screen shows the date, time and battery level. Press any button to dismiss it.
 
 The experience bar shows battery charge. The left and right redstone torches light up independently when the corresponding Joy-Con connects. Notifications appear when a controller or charger connects and when the battery is low.
 
-HOME follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
+HOME follows the Switch language at startup. Select **Interface → Language** at the crafting table to override it. Select **System** to follow the console again.
 
 At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
 
 | Tab | Settings |
 | --- | --- |
-| Graphics | Time of day, cherry petals, texture smoothing and weather |
-| Interface | Hotbar and hints, FPS counter, camera sensitivity (25–200%), library layout, animation speed (50–200%) and opacity (30–100%) |
-| Audio | Interface sounds, background music, master volume and rain volume |
-| Room | Bed, shulker box, cat coat, wall wood, painting and record |
-| World | Location, flowers, armor stand, ambient sounds, skin download and cat name |
+| Graphics | Texture smoothing, world effects, FPS counter and idle power saving |
+| Interface | Language, hotbar and hints, library layout, animation speed and opacity |
+| Sound | Interface sounds, background music, volume, rain volume, ambient sounds, record and Bluetooth Audio |
+| Room | Wall wood, bed, shulker box, painting, plants, cat coat and name, armor stand and skin |
+| World | Location, time of day, weather and cherry petals |
 | Console | Brightness, internet connection, button mapping, profile, user creation and Mii editor |
+| MineNX | Ask for user on launch, camera sensitivity, HD Rumble and quick tour |
+
+Hold **Y** in Room or World to preview changes.
+
+![Room and cat settings](docs/v1/roomtab.jpg)
+![Sound and Bluetooth](docs/v1/soundtab.jpg)
 
 ![Console settings](docs/screenshots/console.png)
 
@@ -220,9 +227,11 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-![Комната и музыкальный проигрыватель](docs/v1/room.gif)
+![Быстрое меню, системные приложения, карта, хоумбрю, проигрыватель и пробуждение в тайге](docs/v1/room.webp)
 
-## HOME 1.0.0
+## HOME 1.0.1
+
+Кот снова остаётся на кровати. Освещение комнаты и цвета пейзажа вернулись к виду из 0.24.1. Мини-плеер, системные функции и пользовательские настройки из 1.0.0 сохранены.
 
 Откройте **Верстак → MineNX**. В обучении **A** показывает следующий экран, **L** возвращает назад, **B** пропускает обучение. В этой же вкладке его можно запустить снова.
 
@@ -232,18 +241,17 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 | ![Настройки MineNX](docs/v1/options.jpg) | ![Мини-плеер](docs/v1/mini.jpg) |
 
 - **Спрашивать перед запуском** по умолчанию выключено. Если включить, при запуске новой игры появится выбор пользователя. При возврате в запущенную игру вопроса не будет.
-- **Времена года** меняют оттенки пейзажа по календарю Switch. Зимой в роще идёт снег. **Прогулки кота** позволяют коту спрыгивать с кровати. В режиме «Часы Switch» солнечный свет перемещается по комнате в течение дня.
 - **Экономия в простое** выключена по умолчанию. Если её включить, через минуту бездействия в комнате HOME запрашивает 30 FPS. При вводе целевая частота возвращается к 60 FPS. Разрешение остаётся 1280 × 720.
 - В **Bluetooth Audio** видны сопряжённые устройства. «Поиск» запускает сканирование на 15 секунд. Нажмите **A** на устройстве для подключения или отключения. Функция зависит от доступа HOME к службам системы.
 - Нажмите **ZL** в комнате для мини-плеера и просмотра заряда пары Joy-Con. В строке «Музыка» **A** ставит воспроизведение на паузу или продолжает его, **влево / вправо** меняют трек. Скриншотами и видео можно управлять через системный Альбом.
 
-| Прогулки кота | Карта мира |
+| Кот на кровати | Карта мира |
 | --- | --- |
-| ![Кот рядом с кроватью](docs/v1/cat.jpg) | ![Три локации](docs/v1/map.jpg) |
+| ![Кот на кровати](docs/v1/cat.jpg) | ![Три локации](docs/v1/map.jpg) |
 
 ## Установка
 
-[MineNX HOME 1.0.0](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.0-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 1.0.1](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.1-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 
@@ -329,7 +337,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 | **Пустыня** | **Ночная гроза** |
 | ![Песчаные холмы и кактусы](docs/screenshots/desert.jpg) | ![Ночной дождь за стеклом](docs/screenshots/storm.jpg) |
 
-На верстаке выберите **Графика → Время суток → Часы Switch**, чтобы освещение менялось в течение дня. Солнце проходит по небу от восхода до заката. Ночью видны падающие звёзды и одна из восьми фаз луны, рассчитанная по дате. Можно зафиксировать день или ночь, а в комнате переключать их кнопкой **−**.
+На верстаке выберите **Мир → Время суток → Часы Switch**, чтобы освещение менялось в течение дня. Солнце проходит по небу от восхода до заката. Ночью видны падающие звёзды и одна из восьми фаз луны, рассчитанная по дате. Можно зафиксировать день или ночь, а в комнате переключать их кнопкой **−**.
 
 Доступны ясная погода, дождь, переменная погода и гроза. Во время грозы сначала видна вспышка, а через несколько секунд слышен гром. В комнате слышны огонь и мурлыканье кота. Звуки мира можно отключить отдельно, а для дождя есть собственная регулировка громкости.
 
@@ -337,12 +345,12 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 | Кот и карта над кроватью | Вкладка «Мир» |
 | --- | --- |
-| ![Рыжий кот с именем Мурзик на кровати](docs/screenshots/cat.jpg) | ![Выбор локации, цветов, бронестойки, скина и имени кота](docs/screenshots/world.jpg) |
+| ![Рыжий кот с именем Мурзик на кровати](docs/screenshots/cat.jpg) | ![Локация, время, погода и лепестки](docs/v1/world.jpg) |
 
-- **Кот.** Во вкладке **Комната** выберите один из 11 окрасов. В разделе **Мир → Имя кота** введите до 16 символов. Посмотрите на кота с включённым хотбаром, чтобы увидеть имя. Пустая строка скроет подпись.
+- **Кот.** Во вкладке **Комната** выберите один из 11 окрасов. В разделе **Комната → Имя кота** введите до 16 символов. Посмотрите на кота с включённым хотбаром, чтобы увидеть имя. Пустая строка скроет подпись.
 - **Интерьер.** Для кровати и шалкера доступно по 16 цветов. Стены можно сделать из вишни, дуба, берёзы, ели, тёмного дуба или мангрового дерева.
 - **Картины и цветы.** Выберите картину в хотбаре и нажмите **Y**, чтобы сменить полотно. Та же кнопка у обычного сундука меняет растения на подоконнике. Есть три картины, исходная композиция горшков и восемь вариантов растений.
-- **Бронестойка.** Её можно убрать, оставить Стива или выбрать собственный скин. В **Мир → Скин по нику** введите ник Java Edition или ссылку на профиль NameMC. MineNX извлечёт ник, запросит скин у Mojang и сохранит его на карте. Для загрузки нужен интернет.
+- **Бронестойка.** Её можно убрать, оставить Стива или выбрать собственный скин. В **Комната → Скин по нику** введите ник Java Edition или ссылку на профиль NameMC. MineNX извлечёт ник, запросит скин у Mojang и сохранит его на карте. Для загрузки нужен интернет.
 - **Локальный скин.** Перед запуском поместите PNG размером 64×64 или 64×32 до 128 КиБ в `sdmc:/config/MineNX/skin.png`. В пункте **Бронестойка** выберите **Свой скин**.
 
 ## Музыка и часы
@@ -375,24 +383,30 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 | Быстрое меню по ZL | Настройки интерфейса на верстаке |
 | --- | --- |
-| ![Панель яркости, звука, музыки и быстрых действий](docs/screenshots/quick.jpg) | ![Настройка хотбара, FPS, чувствительности, библиотеки, анимаций и прозрачности](docs/screenshots/interface.png) |
+| ![Панель яркости, звука, музыки и быстрых действий](docs/screenshots/quick.jpg) | ![Настройка языка, хотбара, библиотеки, анимаций и прозрачности](docs/v1/interface.jpg) |
 
 **ZL в комнате** открывает быстрое меню. Здесь можно изменить яркость и громкость, переключить музыку, перейти к контроллерам, альбому или верстаку, включить сон или экран блокировки. На экране блокировки видны дата, время и заряд. Для выхода нажмите любую кнопку.
 
 Полоска опыта показывает заряд батареи. Левый и правый красные факелы загораются независимо при подключении соответствующего Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
 
-HOME при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
+HOME при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Интерфейс → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 
 | Вкладка | Параметры |
 | --- | --- |
-| Графика | Время суток, лепестки сакуры, сглаживание текстур и погода |
-| Интерфейс | Хотбар и подсказки, счётчик FPS, чувствительность камеры от 25 до 200%, вид библиотеки, скорость анимаций от 50 до 200% и непрозрачность от 30 до 100% |
-| Звук | Звуки интерфейса, фоновая музыка, общая громкость и громкость дождя |
-| Комната | Кровать, шалкер, окрас кота, дерево стен, картина и пластинка |
-| Мир | Локация, цветы, бронестойка, звуки мира, загрузка скина и имя кота |
+| Графика | Сглаживание текстур, эффекты мира, счётчик FPS и экономия в простое |
+| Интерфейс | Язык, хотбар и подсказки, вид библиотеки, скорость анимаций и непрозрачность |
+| Звук | Звуки интерфейса, фоновая музыка, общая громкость, громкость дождя, звуки мира, пластинка и Bluetooth Audio |
+| Комната | Дерево стен, кровать, шалкер, картина, цветы, окрас и имя кота, бронестойка и скин |
+| Мир | Локация, время суток, погода и лепестки сакуры |
 | Консоль | Яркость, подключение к интернету, назначение кнопок, профиль, добавление пользователя и редактор Mii |
+| MineNX | Выбор пользователя перед запуском, чувствительность камеры, HD Rumble и обучение |
+
+В разделах «Комната» и «Мир» удерживайте **Y** для предпросмотра.
+
+![Комната и кот](docs/v1/roomtab.jpg)
+![Звук и Bluetooth](docs/v1/soundtab.jpg)
 
 ![Вкладка «Консоль»](docs/screenshots/console.png)
 

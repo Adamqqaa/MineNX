@@ -40,7 +40,19 @@ int main(){
  f=fopen(MUSIC_DIR "/hello.mp3.part","wb");assert(f);fclose(f);
  cleanupPending();assert(!access(MUSIC_DIR "/hello.mp3.part",F_OK));
  enqueueSong(2);enqueueSong(track);assert(songNext(0,0)==2&&songNext(1,0)>=BUILTINS&&!queueSize);
- assert(!askPlayer&&!eco&&!catWalk);
+ assert(!askPlayer&&!eco);
+ int seen[36]={0};
+ for(settingsPage=0;settingsPage<TAB_COUNT;settingsPage++){
+  for(settingsRow=0;settingsRow<rowCount();settingsRow++){
+   int first=firstSettingRow(),id=rowOption();
+   assert(first<=settingsRow&&settingsRow<first+VISIBLE_ROWS);
+   if(settingsPage!=CONSOLE_TAB){assert(id>=0&&id<36);seen[id]++;}
+  }
+ }
+ for(int i=0;i<36;i++)assert(seen[i]==(i!=5&&i!=31&&i!=32));
+ settingsPage=6;assert(rowCount()==4);
+ for(settingsRow=0;settingsRow<rowCount();settingsRow++)assert((rowOption()==(int[]){30,12,29,35}[settingsRow]));
+ reserved31=reserved32=1;eco=1;
  favoriteSong(track);favoriteSong(2);showQueuePage(2);
  assert(queueRows()==2&&queueTrack(0)==2&&queueTrack(1)==track);
  enqueueSong(2);enqueueSong(3);showQueuePage(1);removeUpcoming(0);
@@ -51,7 +63,7 @@ int main(){
  assert(count==1&&list[0]==1);collection=0;rebuild(0);assert(count==2);
  dirty=1;sceneEffects=1;save();assert(!saveError);sceneEffects=0;dirty=1;save();
  f=fopen(CONFIG "/settings.txt","w");fputs("bad",f);fclose(f);
- collectionCount=nStars=askPlayer=tourSeen=0;optionsLoad();assert(askPlayer&&tourSeen&&nStars==2);assert(sceneEffects==1&&recoveringSettings&&*membership(33,0)==4);
+ collectionCount=nStars=askPlayer=tourSeen=eco=0;optionsLoad();assert(askPlayer&&tourSeen&&eco&&nStars==2);assert(sceneEffects==1&&recoveringSettings&&*membership(33,0)==4);
  save();assert(!saveError);
  NavState ns={0};int early=0,late=0;
  for(int i=0;i<180;i++){NavPulse out=menuPulse(&ns,1,0,1,0,0,1.f/60,0);if(i<60)early+=out.y;else if(i>=120)late+=out.y;}

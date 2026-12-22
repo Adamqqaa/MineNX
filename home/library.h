@@ -61,11 +61,12 @@ static void favoriteSong(int i){
  dirty=1;
 }
 static int sceneEffects=1,haptic;
-static int askPlayer,seasons,catWalk,eco,btAction,tourAction,tourSeen;
+// Slots 31 and 32 remain reserved so 1.0.0 saves retain the correct option indices.
+static int askPlayer,reserved31,reserved32,eco,btAction,tourAction,tourSeen;
 #define NSETTINGS 36
 static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13,1,1,1,1,1,1,0,0};
-static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice,&sceneEffects,&haptic,&askPlayer,&seasons,&catWalk,&eco,&btAction,&tourAction};
-static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык","Эффекты мира","HD Rumble","Спрашивать перед запуском","Времена года","Прогулки кота","Экономия в простое","Bluetooth Audio","Обучение"};
+static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice,&sceneEffects,&haptic,&askPlayer,&reserved31,&reserved32,&eco,&btAction,&tourAction};
+static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык","Эффекты мира","HD Rumble","Спрашивать перед запуском","","","Экономия в простое","Bluetooth Audio","Обучение"};
 #include "cardstate.h"
 static Entry*contextEntry;
 static int collection,collectionCount;

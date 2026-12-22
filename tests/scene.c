@@ -7,12 +7,12 @@ int main(){
  f=fopen("pixels.bin","rb");fread(raw,sizeof raw,1,f);fclose(f);
  assert(initDisplay()&&initGL());library();natureInit();catInit();featuresInit();wardrobeInit();systemStart();
 weather=night=0;helpTime=0;doneGames=doneHB=1;
-catWalk=seasons=1;int maxfur=0;
+int maxfur=0;
 for(int j=0;j<1800;j++){
  if(j%30==0){
   int i=j/30;
   locked=opened=quick=musicOpen=devices=guide=travelling=grid=0;
-  region=i%3;calendarMonth=i%12+1;night=2;climate(i%24,0,0);
+  region=i%3;night=2;climate(i%24,0,0);
   weather=i%4;languageChoice=1+i%13;
   zoom=0;aim(i%9);yaw=goalY;pitch=goalP;action();
   if(focus==2){settingsPage=6;setting=30;}

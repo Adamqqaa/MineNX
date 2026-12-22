@@ -8,16 +8,6 @@ static void carouselItem(int i,int l,int t,int s,U tint){
   static const int icons[]={NEWS_ITEM,SHOP_ITEM,PAINTING_ITEM,SWORD_ITEM,TABLE_ITEM,BED_ITEM,PLAYER_ITEM,PEARL_ITEM};
   int disc=focus==6,icon=disc?DISCIMG+i%4:icons[i];
   int side=s*3/4,x=l+s/2,y=t+s/2,base=used;
-  if(disc&&i==track&&musicOn&&songTime<.52f&&zoom>.85f){
-   P point=view((P){target[6].x,target[6].y+.45f,target[6].z});
-   if(point.z>.2f){
-    P projected=proj(point);
-    float fly=ease(songTime/.52f);
-    int dx=x+(2*projected.x-x)*fly,dy=y+(2*projected.y-y)*fly-96*4*fly*(1-fly);
-    int size=side*(1-.82f*fly);
-    quad(icon,dx-size/2,dy-size/2,size,size,-1,tint);base=used;
-   }
-  }
   quad(icon,x-side/2,y-side/2,side,side,-1,tint);
   if(disc&&i==track){
    float c=cosf(songTime*.75f),sn=sinf(songTime*.75f);
@@ -44,13 +34,6 @@ static void carousel(int start,int n,float position){
  P source=view((P){origin.x,origin.y+.24f,origin.z,0,0});
  P anchor=source.z>.1f?proj(source):(P){320,260,0,0,0};
  int center=(int)floorf(position+.5f);
- if((focus==0||focus==8)&&zoom>.32f&&zoom<.88f){
-  for(int j=-1;j<=1;j++){
-   int slot=slotOf(&entries[list[mod(center+j,n)]]);
-   int size=(int)(36*ease((zoom-.32f)*5)*ease((.88f-zoom)*6));
-   if(size>0)sprite(slot<0?hotItem(focus):NIMG+256+slot,anchor.x*2+j*size-size/2,anchor.y*2-size,size,size);
-  }
- }
  bool compact=n<5;
  int first=compact?0:center-3,last=compact?n-1:center+3;
  for(int k=first;k<=last;k++){
