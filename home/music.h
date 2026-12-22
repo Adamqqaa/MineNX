@@ -23,7 +23,7 @@ enum {
  MUSIC_PL_BUILTIN=-7
 };
 
-static int musicTab,musicRow;
+static int musicTab,musicRow,savedRows[3];
 static char musicQuery[256];
 static OnlineTrack onlineResults[MUSIC_SEARCH_LIMIT];
 static int onlineCount;
@@ -131,6 +131,7 @@ static int musicPlaylistGroup(const char *name){
 }
 
 // Keep the index contiguous without rescanning the SD on each new song.
+static void refreshFavorites(void);
 static int indexSong(const char *folder,const char *path){
  if(totalTracks>=RECORDS||strlen(path)>=512)return -1;
  int g=musicPlaylistGroup(folder);
@@ -149,6 +150,7 @@ static int indexSong(const char *folder,const char *path){
  for(int i=pos;i<totalTracks;i++)tracks[i]=strrchr(files[i],'/')+1;
  if(track>=pos)track++;
  if(playingIndex>=pos)playingIndex++;
+ refreshFavorites();
  return pos;
 }
 static int musicOpenPlaylist(const char *name){
@@ -393,7 +395,7 @@ static void musicStartSearch(void){
   "https://muzofond.fm/music?q=%s",encoded);
  snprintf(musicFallbackUrl,sizeof musicFallbackUrl,
   "https://api.openverse.org/v1/audio/?q=%s&page_size=%d&source=jamendo",encoded,MUSIC_SEARCH_LIMIT);
- onlineCount=0;musicSearchErr=0;musicSearchBusy=1;musicRow=0;
+ savedRows[0]=0;onlineCount=0;musicSearchErr=0;musicSearchBusy=1;musicRow=0;
  if(!musicStartThread(musicSearchWorker,1)){
   musicSearchBusy=0;musicSearchErr=1;
   showNotice(tr("Сервис недоступен. Попробуйте позже"));
@@ -412,7 +414,7 @@ static void musicPoll(void){
  int job=musicNetJob;
  int result=atomic_load(&musicNetResult);
  if(atomic_load(&musicCancel)&&(job==1||result)){
-  if(job==1){onlineCount=0;musicRow=0;}
+  if(job==1){onlineCount=0;if(!musicTab)musicRow=0;}
   musicSearchBusy=musicDownloadBusy=musicPlayAfter=0;
   return;
  }
@@ -572,29 +574,81 @@ static void musicPlaylistAction(const char *name,int add){
  else showNotice(tr("Ошибка записи на SD"));
 }
 
+// Library, upcoming tracks, favorites. Keep the two existing network tabs independent.
+static int queueView,favoriteRows[RECORDS],favoriteCount;
+static void showQueuePage(int page){
+ queueView=page;musicRow=0;
+ if(page!=2)return;
+ favoriteCount=0;
+ for(int i=0;i<totalTracks;i++)if(favoriteIndex(i)>=0){
+  int j=0;while(j<favoriteCount&&songKey(favoriteRows[j])!=songKey(i))j++;
+  if(j==favoriteCount)favoriteRows[favoriteCount++]=i;
+ }
+}
+static void refreshFavorites(void){
+ if(musicTab==2&&queueView==2)showQueuePage(2);
+}
+static int queueTrack(int pos){
+ if(!queueView)return pos<totalTracks?pos:-1;
+ if(queueView==2)return pos<favoriteCount?favoriteRows[pos]:-1;
+ if(pos>=queueSize)return -1;
+ if(songQueue[pos].builtin>=0)return songQueue[pos].builtin;
+ for(int i=BUILTINS;i<totalTracks;i++)if(!strcmp(songQueue[pos].path,files[i]))return i;
+ return -1;
+}
+static void removeUpcoming(int pos){
+ if(pos<0||pos>=queueSize)return;
+ --queueSize;memmove(songQueue+pos,songQueue+pos+1,(queueSize-pos)*sizeof *songQueue);
+ if(musicRow>=queueSize)musicRow=queueSize?queueSize-1:0;
+}
+static int queueRows(void){
+ return queueView==1?queueSize:queueView==2?favoriteCount:totalTracks;
+}
 static int musicRows(void){
- if(musicTab==2)return totalTracks;
+ if(musicTab==2)return queueRows()?queueRows():1;
  if(musicTab==0)return musicSearchBusy?1:(onlineCount>0?onlineCount+1:1);
  return musicPlaylistDirCount+1;
 }
 
 static void musicOpenMenu(void){
+ if(musicTab==2&&queueView==2)showQueuePage(2);
  musicOpen=1;if(!playlistCache)musicPlaylistsScan();scanMusic();
  int rows=musicRows();if(musicRow>=rows)musicRow=rows-1;
  clearNotice();
 }
 
-enum { SEARCH_VISIBLE=6 };
-static int musicFirstResult(void){
- // Row zero is the search field. Results are numbered from one.
- return musicRow>SEARCH_VISIBLE?musicRow-SEARCH_VISIBLE+1:1;
+enum { MUSIC_VISIBLE=6 };
+// Keep each tab still until the selection crosses a visible edge.
+static int musicFirstRow(int tab,int row,int rows){
+ static int top[3];
+ int base=tab==0; // the search field stays pinned
+ int last=rows-MUSIC_VISIBLE;
+ if(last<base)last=base;
+ int first=top[tab];
+ if(row<first)first=row;
+ if(row>=first+MUSIC_VISIBLE)first=row-MUSIC_VISIBLE+1;
+ if(first>last)first=last;
+ if(first<base)first=base;
+ return top[tab]=first;
 }
 
-static int musicFirstPlaylist(void){
- if(musicPlaylistDirCount<1)return 0;
- int first=musicRow>5?musicRow-5:0;
- if(first+5>=musicRows())first=musicRows()-6;
- if(first<0)first=0;
+static int musicViewport(void){
+ int rows=musicRows(),base=musicTab==0;
+ int first=musicFirstRow(musicTab,musicRow,rows);
+ int count=rows-base;
+ if(count>MUSIC_VISIBLE){
+  int y=musicTab==2?176:244,height=musicTab==2?390:380;
+  int thumb=height*MUSIC_VISIBLE/count;
+  if(thumb<18)thumb=18;
+  int offset=(height-thumb)*(first-base)/(count-MUSIC_VISIBLE);
+  rectangle(1120,y,8,height,rgb(10,19,24));
+  rectangle(1120,y+offset,8,thumb,menuAccent());
+ }
+ if(count>0&&musicRow>=base){
+  char position[32];
+  snprintf(position,sizeof position,"%d / %d",musicRow-base+1,count);
+  textAt(position,1110-textWidth(position),42,menuAccent());
+ }
  return first;
 }
 
@@ -637,8 +691,8 @@ static void musicDrawSearch(void){
   if(musicQuery[0])label(tr("Ничего не найдено"),400,1,~0u);
   return;
  }
- int first=musicFirstResult();
- for(int i=0;i<SEARCH_VISIBLE;i++){
+ int first=musicViewport();
+ for(int i=0;i<MUSIC_VISIBLE;i++){
   int index=first+i;if(index>onlineCount)break;
   OnlineTrack *entry=&onlineResults[index-1];
   int y=244+i*64,on=musicRow==index;
@@ -655,8 +709,8 @@ static void musicDrawSearch(void){
 }
 
 static void musicDrawPlaylists(void){
- int first=musicFirstPlaylist();
- for(int i=0;i<6;i++){
+ int first=musicViewport();
+ for(int i=0;i<MUSIC_VISIBLE;i++){
   int index=first+i;if(index>musicPlaylistDirCount)break;
   int y=244+i*64,on=musicRow==index;
   enderFrame(170,y,940,60,2,on);
@@ -674,14 +728,17 @@ static void musicDraw(void){
  if(musicTab==0)musicDrawSearch();
  else if(musicTab==1)musicDrawPlaylists();
  else{
-  int first=musicRow>5?musicRow-5:0;
-  for(int j=first;j<totalTracks&&j<first+6;j++){
+  int first=musicViewport();
+  if(!queueRows())label(tr("Плейлист пуст"),352,1,menuAccent());
+  for(int j=first;j<queueRows()&&j<first+MUSIC_VISIBLE;j++){
+   int idx=queueTrack(j);
    int y=176+(j-first)*66;
    enderFrame(170,y,940,60,2,j==musicRow);
    sprite(DISCIMG+j%4,186,y+12,36,36);
-   fitText(tracks[j],238,y+14,820,false,menuInk(j==musicRow));
+   fitText(idx>=0?tracks[idx]:tr("Недоступно"),238,y+14,782,false,menuInk(j==musicRow));
+   if(idx>=0&&favoriteIndex(idx)>=0)sprite(STAR,1045,y+14,32,32);
   }
-  char line[80];snprintf(line,sizeof line,"%s  %d / 32",tr("Очередь"),queueSize);
+  char line[180];snprintf(line,sizeof line,"ZR  %s     %s  %d / 32",queueView==2?tr("Избранное"):queueView?tr("Очередь"):tr("Музыка"),tr("Очередь"),queueSize);
   label(line,581,0,menuAccent());
   if(queueSize){
    int id=songQueue[0].builtin;
@@ -703,7 +760,7 @@ static void musicDraw(void){
  }else if(musicSearchBusy){
   snprintf(hint,sizeof hint,"X  %s",tr("Отмена"));keyHints(hint,666);
  }else if(musicTab==2){
-  snprintf(hint,sizeof hint,"A  %s    X  %s    Y  %s    L / R    B",tr("Воспроизвести"),tr("Добавить"),tr("Убрать"));
+  snprintf(hint,sizeof hint,"A  %s    X  %s    Y  %s    L / R    B",tr("Воспроизвести"),queueView==1?tr("Убрать"):tr("Добавить"),tr("Избранное"));
   keyHints(hint,666);
  }else if(musicTab==0){
   keyHints(musicRow==0?tr("A  Ввести запрос    X  Искать    L / R  Раздел    B  Назад"):
@@ -728,9 +785,9 @@ static void musicInput(uint64_t down,int dy,int shoulder){
   musicOpen=0;audioSfx(SFX_CLICK);return;
  }
  if(shoulder){
-  static int savedRows[3];
   savedRows[musicTab]=musicRow;
   musicTab=mod(musicTab+shoulder,3);musicRow=savedRows[musicTab];
+  if(musicTab==2&&queueView==2)showQueuePage(2);
   if(musicRow>=musicRows())musicRow=musicRows()-1;
   audioSfx(SFX_CLICK);return;
  }
@@ -739,10 +796,22 @@ static void musicInput(uint64_t down,int dy,int shoulder){
   audioSfx(SFX_CLICK);return;
  }
  if(musicTab==2){
-  if(down&HidNpadButton_X)enqueueSong(musicRow);
-  else if((down&HidNpadButton_Y)&&queueSize)queueSize--;
-  else if(down&HidNpadButton_A){
-   track=musicRow;discOffset=0;musicOn=1;selectMusic();audioApply();dirty=1;musicOpen=0;
+  if(down&HidNpadButton_ZR){showQueuePage((queueView+1)%3);return;}
+  if(queueView==1&&queueSize>1&&(down&(HidNpadButton_Left|HidNpadButton_Right))){
+   int other=mod(musicRow+(down&HidNpadButton_Left?-1:1),queueSize);
+   __typeof__(songQueue[0]) entry=songQueue[musicRow];
+   songQueue[musicRow]=songQueue[other];songQueue[other]=entry;musicRow=other;return;
+  }
+  if(!queueRows())return;
+  int idx=queueTrack(musicRow);
+  if(queueView==1&&(down&HidNpadButton_X)){removeUpcoming(musicRow);return;}
+  if(idx<0)return;
+  if(down&HidNpadButton_X)enqueueSong(idx);
+  else if(down&HidNpadButton_Y){
+   favoriteSong(idx);if(queueView==2)showQueuePage(2);
+  }else if(down&HidNpadButton_A){
+   if(queueView==1)removeUpcoming(musicRow);
+   track=idx;discOffset=0;musicOn=1;selectMusic();audioApply();dirty=1;musicOpen=0;
   }
   return;
  }

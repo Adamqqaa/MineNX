@@ -40,11 +40,32 @@ static int setCatName(const char*s){
  strcpy(catName,s);return 1;
 }
 static uint64_t lastTitle;
+static uint64_t stars[RECORDS];
+static int nStars;
+// Stable across re-indexing and playlist aliases.
+static uint64_t songKey(int i){
+ const unsigned char *s=(const unsigned char*)(i<BUILTINS?tracks[i]:files[i]);
+ uint64_t key=14695981039346656037ULL;
+ while(*s)key=(key^*s++)*1099511628211ULL;
+ return key;
+}
+static int favoriteIndex(int i){
+ uint64_t key=songKey(i);
+ for(int j=0;j<nStars;j++)if(stars[j]==key)return j;
+ return -1;
+}
+static void favoriteSong(int i){
+ int j=favoriteIndex(i);
+ if(j>=0)stars[j]=stars[--nStars];
+ else if(nStars<RECORDS)stars[nStars++]=songKey(i);
+ dirty=1;
+}
 static int sceneEffects=1,haptic;
-#define NSETTINGS 30
-static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13,1,1};
-static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice,&sceneEffects,&haptic};
-static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык","Эффекты мира","HD Rumble"};
+static int askPlayer,seasons,catWalk,eco,btAction,tourAction,tourSeen;
+#define NSETTINGS 36
+static const int limits[]={2,1,1,1,1,1,1,1,100,3,100,1,200,15,15,10,5,2,BUILTINS-1,2,8,2,1,0,200,100,0,13,1,1,1,1,1,1,0,0};
+static int *options[]={&night,&flakes,&smoothing,&shown,&stats,&fast,&soundOn,&musicOn,&soundVolume,&weather,&rainVolume,&defaultGrid,&sensitivity,&bedColor,&boxColor,&catStyle,&wood,&album,&track,&region,&plant,&standMode,&ambience,&skinAction,&animationPct,&opacityPct,&catAction,&languageChoice,&sceneEffects,&haptic,&askPlayer,&seasons,&catWalk,&eco,&btAction,&tourAction};
+static const char *keys[]={"Время суток","Лепестки сакуры","Сглаживание текстур","Хотбар и подсказки","Счётчик FPS","Быстрый обзор","Звуки интерфейса","Фоновая музыка","Громкость звука","Погода","Громкость дождя","Вид библиотеки","Чувствительность","Кровать","Шалкер","Кот","Дерево стен","Картина","Пластинка","Локация","Цветы в горшках","Бронестойка","Звуки мира","Скин по нику","Скорость анимаций","Непрозрачность GUI","Имя кота","Язык","Эффекты мира","HD Rumble","Спрашивать перед запуском","Времена года","Прогулки кота","Экономия в простое","Bluetooth Audio","Обучение"};
 #include "cardstate.h"
 static Entry*contextEntry;
 static int collection,collectionCount;
@@ -171,7 +192,28 @@ static int workerState,stopping,queued,decodedOK,jobSlot;
 static atomic_int complete;
 static Entry job,*pendingIcon;
 static int pdmState;
+static Entry artRequest;
+static int sleeveReady;
 static void decodeJob(void){
+ if(jobSlot==-3){
+  decodedOK=0;
+  char path[544];snprintf(path,sizeof path,"%s",job.path);
+  char *ext=strrchr(path,'.');if(!ext)return;
+  strcpy(ext,".jpg");
+  FILE *f=fopen(path,"rb");
+  if(!f){
+   char *base=strrchr(path,'/');if(!base)return;
+   strcpy(base+1,"cover.jpg");f=fopen(path,"rb");
+  }
+  if(!f)return;
+  size_t len=fread(jpeg,1,sizeof jpeg,f);fclose(f);
+  int w,h,c;U *pixels=(U*)stbi_load_from_memory(jpeg,len,&w,&h,&c,4);
+  if(!pixels)return;
+  int side=w<h?w:h;
+  for(int y=0;y<64;y++)for(int x=0;x<64;x++)
+   scaled[y*64+x]=pixels[((h-side)/2+y*side/64)*w+(w-side)/2+x*side/64];
+  stbi_image_free(pixels);decodedOK=1;return;
+ }
 #ifdef __SWITCH__
  if(jobSlot==-2){storageInfo(&job);job.inspected=true;}
  if(job.id&&!job.known){
@@ -214,6 +256,14 @@ static void stopIcons(void){
 }
 static void finishIcon(void){
  Entry*e=pendingIcon;if(!e||!atomic_load(&complete))return;
+ if(jobSlot==-3){
+  sleeveReady=decodedOK;
+  if(decodedOK){
+   uv[SLEEVE]=(Rect){960,1280,64,64};
+   glTexSubImage2D(GL_TEXTURE_2D,0,960,1280,64,64,GL_RGBA,GL_UNSIGNED_BYTE,scaled);
+  }
+  pendingIcon=NULL;return;
+ }
  memcpy(e->version,job.version,sizeof e->version);
  if(job.inspected){e->storage=job.storage;e->bytes=job.bytes;e->inspected=true;}
  memcpy(e->name,job.name,sizeof e->name);memcpy(e->author,job.author,sizeof e->author);
@@ -241,6 +291,14 @@ static void loadIcon(Entry*e,int slot){
  pendingIcon=e;job=*e;jobSlot=slot;atomic_store(&complete,0);
  if(workerState<0){decodeJob();atomic_store(&complete,1);finishIcon();return;}
  pthread_mutex_lock(&iconLock);queued=1;pthread_cond_signal(&iconWake);pthread_mutex_unlock(&iconLock);
+}
+static int sleeveIcon(int fallback){
+ if(track<BUILTINS)return fallback;
+ finishIcon();
+ if(!pendingIcon&&strcmp(artRequest.path,files[track])){
+  strcpy(artRequest.path,files[track]);sleeveReady=0;loadIcon(&artRequest,-3);
+ }
+ return sleeveReady&&!strcmp(artRequest.path,files[track])?SLEEVE:fallback;
 }
 static int slotOf(Entry*e){for(int i=0;i<CACHE_SIZE;i++)if(slots[i]==e)return i;return -1;}
 static void prefetch(void){
@@ -287,7 +345,7 @@ static FILE *settingsFile(const char *path){
   }
  }
  if(valid<10){fclose(f);return NULL;}
- if(valid==NSETTINGS){
+ if(valid>=30){
   // Current settings always end with a complete playback-mode record.
   if(fseek(f,-3,SEEK_END)||fgetc(f)!='M'){fclose(f);return NULL;}
   int mode=fgetc(f);
@@ -304,6 +362,8 @@ static void save(void){
 #endif
  mkdir(CONFIG,0777);FILE*f=fopen(CONFIG "/settings.tmp","w");saveError=1;if(!f)return;
  for(int i=0;i<NSETTINGS;i++)fprintf(f,"%d ",i==18&&track>=BUILTINS?0:*options[i]);fprintf(f,"\n");
+ for(int i=0;i<nStars;i++)fprintf(f,"S%016llx\n",(unsigned long long)stars[i]);
+ if(tourSeen)fprintf(f,"U1\n");
  if(lastTitle)fprintf(f,"L%016llx\n",(unsigned long long)lastTitle);
  fprintf(f,"N%s\n",catName);
  if(track>=BUILTINS)fprintf(f,"T%s\n",files[track]);
@@ -377,6 +437,8 @@ static void optionsLoad(void){
    line[strcspn(line,"\r\n")]=0;scanMusic();
    for(int j=BUILTINS;j<totalTracks;j++)if(!strcmp(files[j],line+1)){track=j;break;}
   }
+  else if(line[0]=='S'){if(nStars<RECORDS&&sscanf(line+1,"%llx",&id)==1)stars[nStars++]=id;}
+  else if(line[0]=='U')tourSeen=line[1]=='1';
   else if(line[0]=='L'){if(sscanf(line+1,"%llx",&id)==1)lastTitle=id;}
   else if(line[0]=='G'){
    unsigned mask;

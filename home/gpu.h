@@ -45,7 +45,8 @@ static void finishDisplay(void){
 #define NIMG (sizeof(tex)/sizeof(tex[0]))
 typedef struct {float x,y,w,h;} Rect;
 enum { MAP_FIRST=NIMG+316, MAP_TILES=4 };
-static Rect uv[MAP_FIRST+MAP_TILES];
+enum { SLEEVE=MAP_FIRST+MAP_TILES };
+static Rect uv[SLEEVE+1];
 static Rect mapTile(int i){return (Rect){960,1024+64*i,64,64};}
 #ifdef __SWITCH__
 asm(".pushsection .rodata.cartography,\"a\"\n.balign 16\nmapPixels:\n.incbin \"worldmap.bin\"\n.popsection\n");
@@ -56,7 +57,7 @@ static U mapPixels[256*64];
 static GLuint skyProgram;
 static GLint skyAngle,skyNight,skyWeather;
 static GLuint image,mesh,indices,program,overlay,stream;
-static GLint uCam,uAngle,uFx,uAnim,uArt,uLight,uPalette,uFilter,uCloudAnim,uCloudPass,uCloudTint;
+static GLint dayBeam,uCam,uAngle,uFx,uAnim,uArt,uLight,uPalette,uFilter,uCloudAnim,uCloudPass,uCloudTint;
 typedef struct {P point;Rect rect;float light,glow,tag,frames;U radiance;} Vertex;
 typedef struct {P point;uint16_t rect[4];uint8_t shade,pad,tag,frames;U radiance;} Compact;
 _Static_assert(sizeof(Compact)==36,"vertex format");
@@ -120,7 +121,7 @@ static const char *skyFS=
 ;
 static const char *vs=
 "precision highp float;attribute vec3 pos;attribute vec2 tc;attribute vec4 rect;attribute vec4 info;attribute vec4 radiance;"
-"uniform vec3 camera;uniform vec4 angle,fx,anim,art;uniform float night;uniform highp vec3 palette[4];uniform vec2 cloudAnim;uniform highp vec2 storm;"
+"uniform vec4 windowLight;uniform vec3 camera;uniform vec4 angle,fx,anim,art;uniform float night;uniform highp vec3 palette[4];uniform vec2 cloudAnim;uniform highp vec2 storm;"
 "varying highp vec2 uv;varying highp vec4 area;varying mediump vec3 light;varying mediump vec3 extra;"
 "void main(){vec3 v=pos;float id=info.z;area=rect;"
 "if(id==fx.x && id>0.0){float s=id==2.?-1.:1.;vec2 pivot=vec2(.5625,-3.9375*s);vec2 h=v.yz-pivot;v.yz=vec2(h.x*fx.y+h.y*fx.z*s,-h.x*fx.z*s+h.y*fx.y)+pivot;}"
@@ -135,6 +136,13 @@ static const char *vs=
 "if(id==6.){light=vec3(info.x/100.);extra=vec3(0.);return;}vec4 l=radiance*2.;float outside=step(v.z,-4.95);"
 "light=l.x*palette[0]+l.w*palette[1]+l.y*vec3(1.06,.71,.37)+l.z*vec3(1.15,.59,.22)*anim.w;"
 "if(id==7.&&storm.y>0.){float wave=sin(v.x*1.6+v.z*2.4+storm.y*2.45437);light+=vec3(.055,.085,.11)*wave*(1.-night*.7);}"
+"if(outside<.5&&windowLight.z>0.){"
+"float reach=max(v.z+4.5,0.);vec2 hit=v.xy+reach*windowLight.xy;"
+"float beam=clamp(2.42-abs(hit.x),0.,1.)*clamp(1.95-abs(hit.y-2.55),0.,1.);"
+"light+=windowLight.z*(.06+beam*.34)*vec3(1.,.51+windowLight.y*.31,.22+windowLight.y*.4)*min(1.,l.x*1.6);}"
+"if(outside>.5){float k=windowLight.w;"
+"if(k>2.5)light*=vec3(.87,.99,1.18);else if(k>1.5)light*=vec3(1.14,.81,.58);"
+"else if(k>.5)light*=vec3(.94,1.09,.92);}"
 "if(l.x>1.92)light=palette[2];"
 "light+=storm.x*vec3(.32,.38,.56)*(.26+.74*outside);extra=vec3(id==5.?1.:0.,night,outside*smoothstep(16.,51.,-v.z)*.72);}";
 static const char *fs=
@@ -212,6 +220,7 @@ static int initGL(void){
  skyWeather=glGetUniformLocation(skyProgram,"weather");
  skyNight=glGetUniformLocation(skyProgram,"night");
  skyStorm=glGetUniformLocation(skyProgram,"storm");
+ dayBeam=glGetUniformLocation(program,"windowLight");
  uSky=glGetUniformLocation(skyProgram,"celestial");uStorm=glGetUniformLocation(program,"storm");
  uCloudAnim=glGetUniformLocation(program,"cloudAnim");uCloudPass=glGetUniformLocation(program,"cloudPass");uCloudTint=glGetUniformLocation(program,"cloudTint");
  U *atlas=calloc(ATLAS*512,4);if(!atlas)return 0;atlas[0]=0xffffffff;

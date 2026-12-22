@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="210" viewBox="0 0 920 210" role="img" aria-label="MineNX">
+ <defs>
+  <linearGradient id="night" x2="1" y2=".5"><stop stop-color="#122831"/><stop offset="1" stop-color="#221936"/></linearGradient>
+  <path id="petal" d="M0 0h8v8H0z"/>
+ </defs>
+ <rect width="920" height="210" rx="14" fill="url(#night)"/>
+ <g transform="translate(52 25)" shape-rendering="crispEdges">
+  <path fill="#795097" d="M16 40h16V24h16V8h64v16h16v16h16v16h16v16H0V56h16z"/>
+  <path fill="#ffa9c8" d="M16 32h16V16h16V0h64v16h16v16h16v16h16v12h-32V48h-16V32H48v16H32v12H0V48h16z"/>
+  <path fill="#613f62" d="M16 64h128v88H16z"/>
+  <path fill="#392f4b" d="M32 64h96v72H32z"/>
+  <path fill="#ffd782" d="M48 64h28v26H48zm36 0h28v26H84z"/>
+  <path fill="#7ae5bf" d="M0 124h16v-16h28v16h20v12h32v-12h20v-16h28v16h16v28H0z"/>
+  <path fill="#438a89" d="M0 140h160v12H0z"/>
+ </g>
+ <g fill="#ffecc6" transform="translate(255 60) scale(10)" fill-rule="evenodd">
+  <path d="M0 9V0h2v1h1v1h1v1h1V2h1V1h1V0h2v9H7V3H6v1H5v2H4V4H3V3H2v6zM11 0h2v2h-2zm0 3h2v6h-2zM15 9V2h6v1h1v6h-2V4h-3v5zM24 3h1V2h5v1h1v4h-5v1h5v1h-6V8h-1zm2 1v1h3V4z"/>
+  <path fill="#81e9c6" d="M34 9V0h2v1h1v1h1v1h1v1h1V0h2v9h-2V7h-1V6h-1V5h-1V4h-1v5z"/>
+  <path fill="#ffacc9" d="M44 0h2v1h1v2h2V1h1V0h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2V8h-1V6h-2v2h-1v1h-2V7h1V6h1V5h1V4h-1V3h-1V2h-1z"/>
+ </g>
+ <g fill="#ffb5d1"><use href="#petal" x="805" y="46"/><use href="#petal" x="858" y="122"/><use href="#petal" x="225" y="87"/></g>
+ <path fill="#ffdf94" d="M847 46h8v10h10v8h-10v10h-8V64h-10v-8h10z"/>
+</svg>

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/v1/minenx.svg" width="640" alt="MineNX"></p>
+
 # MineNX HOME
 
 [English](#english) · [Русский](#русский)
@@ -8,57 +10,30 @@ Open the chest to launch a game, put a record on the jukebox or use the map abov
 
 **[Download MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Install](#install) · [Controls](#room-controls) · [Games](#game-library) · [Map](#map-and-weather) · [Decor](#customize-the-room) · [Music](#music-and-clock) · [Settings](#interface-and-switch-status) · [Recovery](#restore-home)
 
-## HOME 0.24.1
+![Explore the room and open the jukebox](docs/v1/room.gif)
 
-Fixed the jukebox search list so the selected song stays visible when scrolling past the sixth result.
+## HOME 1.0.0
 
-## HOME 0.24.0
+Open **Crafting table → MineNX** to set up the room. Press **A** to advance the quick tour, **L** to go back or **B** to skip it. The tour can be replayed from this tab.
 
-- Open the chest, press **Y** and select the last row. Use **Left / Right** to choose one of four collections, **Y** to add or remove the selected game, and **A** to view the collection. Pick **Show all games** to exit the filter.
-- Hold a direction to scroll faster. The game chest remembers your selection. Turn on **HD Rumble** in Sound for a short vibration when opening an object.
-- Toggle **World effects** in Graphics for swaying lanterns, ripples on the pond, dust in the sunlight and extra cat animations.
-- The jukebox has a queue, cancellable transfers and playlists that share audio files. HOME can recover settings from a backup if the main file is unreadable.
+| Room | Quick tour |
+| --- | --- |
+| ![Chest and daylight](docs/v1/room.jpg) | ![Quick tour](docs/v1/tour.jpg) |
+| ![MineNX settings](docs/v1/options.jpg) | ![Mini player](docs/v1/mini.jpg) |
 
-## HOME 0.23.20
+- **Ask for user on launch** is off by default. When enabled, a new game prompts for a Switch user. Resuming a suspended game skips the prompt.
+- **Seasons** changes outdoor colors and adds winter snow to the grove using the console calendar. **Let the cat roam** enables walks around the room. With the Switch clock selected, the sunlight moves across the room during the day.
+- **Idle power saving** is off by default. It requests 30 FPS after a minute of inactivity in the room and returns to a 60 FPS target on input. Resolution stays at 1280 × 720.
+- **Bluetooth Audio** lists paired devices on supported systems. Select Search to scan for 15 seconds. Press **A** on a device to connect or disconnect. Access depends on the system services available to HOME.
+- Press **ZL** in the room for the mini player and battery bars for a supported Joy-Con pair. Select Music to pause or resume with **A** and change tracks with **Left / Right**. Use **Album** to manage screenshots and videos in the system app.
 
-The cherry grove now has flowers along the pond, floating petals and lanterns by the gate. Snowy peaks frame the taiga bridge, and stepped sandstone ridges rise behind the desert arch.
-
-Outdoor shadows are baked during the build. A softer glow around the sun and distance haze give the scenery more depth.
-
-## HOME 0.23.18
-
-Select the running game in the carousel or grid. Press **A** to resume or **X** to close. Confirm with **A** or cancel with **B**. Closing loses unsaved progress.
-
-**Y** opens library options on every card. **ZL** opens game actions. On other cards, **X** also opens library options.
-
-## HOME 0.23.11
-
-- MineNX shows the lock screen at startup and on wake. Press any button to unlock.
-- Open **System Settings** in the shulker box or **Console** at the crafting table. Press **B** to return.
-- The painting opens a carousel with Album and three wall designs. The bed keeps its vertical power menu.
-- Book pages use solid ink at every interface opacity. All 32 bed and shulker icons have been corrected.
-- The jukebox has ten tracks. Adding a favorite no longer plays the achievement sound.
-- **+** resumes a suspended game and otherwise leaves HOME open. The shulker box now offers locally saved news and the system friend list.
-
-<details>
-<summary>HOME 0.23.10</summary>
-
-
-- **Lock screen.** The camera looks out over your current landscape. Time, date and battery level sit along the bottom, leaving the view open.
-- **Text and controls.** Minecraft Java Edition bitmap letters replace the old font. English and Russian text now has solid pixel edges. Stick presses have distinct symbols so you can tell them apart from L and R.
-- **Menus.** The game chest, Ender chest, shulker box and jukebox share the same slot design. The 27-slot grid, settings, quick menu, game details and power controls now use the same colors and selection outline.
-- **Library.** Short lists show each item once. Scrolling past the first or last game keeps the selection in bounds while game information loads.
-- **Launching.** The cover lifts from the selected slot and shrinks into a spark. Press **B** during the half-second transition to cancel.
-- **Room.** You can select either half of the bed. Aim directly at the cat to wake it. Selecting the bed alone leaves it asleep.
-- **Notifications.** Alerts slide in from the left when the quick menu is open, keeping its controls visible.
-
-</details>
-
-![Lock screen at night](docs/screenshots/lock-night.png)
+| Cat walks | World map |
+| --- | --- |
+| ![Cat beside the bed](docs/v1/cat.jpg) | ![Three destinations](docs/v1/map.jpg) |
 
 ## Install
 
-[MineNX HOME 0.24.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.1-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
+[MineNX HOME 1.0.0](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.0-home) replaces the system HOME menu. You need Atmosphère, a working Homebrew Menu and an internet connection on your Switch. Toggle downloads the package and backs up the original files on the first installation. You can skip installing CardsNX and unpacking ZIP files.
 
 ![MineNX Toggle with a room preview, installed version and HOME override status](docs/screenshots/toggle.png)
 
@@ -170,7 +145,13 @@ Press **ZL** on the jukebox. **Search** checks Muzofond first, then Openverse / 
 
 In **Playlists**, press **X** to add a reference to the current SD song. Keep the original file in place. Press **A** to open a list, **Y** to rename it or **Minus** to move it to a hidden `.removed-…` folder. Renaming and removal work only with empty or reference-only playlists. Downloads is reserved.
 
-In **Queue**, press **X** to append a song, **Y** to undo the last addition and **A** to play the highlighted song. The queue holds up to 32 tracks for the current HOME session.
+On the jukebox, use **Up / Down** to seek by ten seconds when the audio format supports it. For local artwork, place a JPEG next to the song with the same base name, or use `cover.jpg` in the folder. Use a JPEG up to 512 × 512 pixels and 512 KiB.
+
+In **Queue**, press **ZR** to cycle between the library, upcoming tracks and favorites. Press **Y** to toggle a favorite. **A** plays the selection. **X** adds a song to the session queue of up to 32 tracks. In the upcoming list, **X** removes the selection and **Left / Right** moves it. The highlighted row stays visible as you scroll.
+
+| Music library | Coming up |
+| --- | --- |
+| ![Songs and favorites](docs/v1/queue.jpg) | ![Upcoming songs](docs/v1/next.jpg) |
 
 | Music search | Playlists |
 | --- | --- |
@@ -188,7 +169,7 @@ Press **ZL** in the room to adjust brightness and volume, control music, open Co
 
 The experience bar shows battery charge. The left and right redstone torches light up independently when the corresponding Joy-Con connects. Notifications appear when a controller or charger connects and when the battery is low.
 
-HOME 0.24.0 follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
+HOME follows the Switch language at startup. Select **Graphics → Language** at the crafting table to override it. Select **System** to follow the console again.
 
 At the crafting table, switch tabs with **L / R**, select rows with **Up / Down** and change values with **Left / Right**. **B** saves and exits.
 
@@ -217,6 +198,8 @@ If Toggle opens, press **Y → Y → X**. If the screen stays black, turn off th
 
 To disable the HOME override, move `atmosphere/contents/0100000000001000` from the card to your computer. Keep the folder. This also disables other HOME modifications in it. Leave other folders untouched. Safely eject the card and boot the same Atmosphère configuration.
 
+For offline recovery on a computer, run `python3 tools/restore_home.py /path/to/SD` with the mounted card. Check the destination before adding `--apply`. The [recovery tool](tools/restore_home.py) moves the entire HOME override folder and Toggle version marker to a backup. This disables every HOME modification in that folder.
+
 ## Build from source
 
 See the [developer guide](toggle/README.md#english) for SDK requirements, build commands, tests, release packaging and backup recovery. The two update channels use separate manifests, [HOME](updates/home.txt) and [Toggle](updates/toggle.txt).
@@ -237,57 +220,30 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 **[Скачать MineNX Toggle 1.2.4](https://github.com/Adamqqaa/MineNX/releases/download/toggle-v1.2.4/MineNX-Toggle.nro)** · [Установка](#установка) · [Комната](#как-устроена-комната) · [Игры](#библиотека-игр) · [Карта](#карта-и-погода) · [Оформление](#обустройство-дома) · [Музыка](#музыка-и-часы) · [Настройки](#интерфейс-и-состояние-switch) · [Восстановление HOME](#восстановление-home)
 
-## HOME 0.24.1
+![Комната и музыкальный проигрыватель](docs/v1/room.gif)
 
-Исправлена прокрутка результатов поиска музыки. Начиная с седьмой песни выделение теперь остаётся на экране.
+## HOME 1.0.0
 
-## HOME 0.24.0
+Откройте **Верстак → MineNX**. В обучении **A** показывает следующий экран, **L** возвращает назад, **B** пропускает обучение. В этой же вкладке его можно запустить снова.
 
-- Откройте сундук, нажмите **Y** и выберите нижнюю строку. Кнопками **влево / вправо** выберите одну из четырёх коллекций. **Y** добавляет или убирает игру, **A** открывает коллекцию. Чтобы сбросить фильтр, выберите «Показать все игры».
-- Удерживайте направление для ускорения прокрутки. Сундук запоминает выбранную игру. В разделе «Звук» можно включить **HD Rumble** для короткой вибрации при открытии предметов.
-- В разделе «Графика» появился переключатель «Эффекты мира». Он управляет покачиванием фонарей, рябью на пруду, пылинками в солнечном свете и дополнительными движениями кота.
-- В проигрывателе появились очередь, отмена загрузки и плейлисты без копирования песен. При повреждении основного файла HOME может восстановить настройки из резервной копии.
+| Комната | Обучение |
+| --- | --- |
+| ![Свет из окна](docs/v1/room.jpg) | ![Обучение](docs/v1/tour.jpg) |
+| ![Настройки MineNX](docs/v1/options.jpg) | ![Мини-плеер](docs/v1/mini.jpg) |
 
-## HOME 0.23.20
+- **Спрашивать перед запуском** по умолчанию выключено. Если включить, при запуске новой игры появится выбор пользователя. При возврате в запущенную игру вопроса не будет.
+- **Времена года** меняют оттенки пейзажа по календарю Switch. Зимой в роще идёт снег. **Прогулки кота** позволяют коту спрыгивать с кровати. В режиме «Часы Switch» солнечный свет перемещается по комнате в течение дня.
+- **Экономия в простое** выключена по умолчанию. Если её включить, через минуту бездействия в комнате HOME запрашивает 30 FPS. При вводе целевая частота возвращается к 60 FPS. Разрешение остаётся 1280 × 720.
+- В **Bluetooth Audio** видны сопряжённые устройства. «Поиск» запускает сканирование на 15 секунд. Нажмите **A** на устройстве для подключения или отключения. Функция зависит от доступа HOME к службам системы.
+- Нажмите **ZL** в комнате для мини-плеера и просмотра заряда пары Joy-Con. В строке «Музыка» **A** ставит воспроизведение на паузу или продолжает его, **влево / вправо** меняют трек. Скриншотами и видео можно управлять через системный Альбом.
 
-На берегах пруда в вишнёвой роще появились цветы, на воде — лепестки, а у ворот — фонари. За мостом в тайге видны заснеженные вершины, за аркой в пустыне — ступенчатые скалы из песчаника.
-
-Тени на земле рассчитываются при сборке. Мягкое свечение вокруг солнца и дымка вдали добавляют пейзажу глубины.
-
-## HOME 0.23.18
-
-Выберите запущенную игру в карусели или сетке. Нажмите **A**, чтобы продолжить, или **X**, чтобы закрыть. Подтвердите кнопкой **A** или отмените кнопкой **B**. При закрытии теряется несохранённый прогресс.
-
-**Y** открывает параметры библиотеки на любой карточке. **ZL** открывает действия с игрой. На остальных карточках параметры библиотеки также доступны по **X**.
-
-## HOME 0.23.11
-
-- Экран блокировки появляется при включении и пробуждении. Для разблокировки нажмите любую кнопку.
-- Откройте **Системные настройки** в шалкере или **Консоль** на верстаке. Нажмите **B** для возврата.
-- Картина открывает карусель с альбомом и тремя картинами для стены. У кровати осталось вертикальное меню питания.
-- Текст в книге читается при любой прозрачности интерфейса. Исправлены 32 иконки кроватей и шалкеров.
-- В проигрывателе десять треков. Добавление игры в избранное больше не сопровождается звуком достижения.
-- Чтобы вернуться в игру, выберите её в сундуке. Если игры нет, HOME остаётся открытым. В шалкере доступны сохранённые новости и системный список друзей.
-
-<details>
-<summary>HOME 0.23.10</summary>
-
-
-- **Экран блокировки.** Камера показывает пейзаж за окном в выбранной локации. Время, дата и заряд расположены внизу экрана.
-- **Текст и управление.** Для кириллицы и латиницы используется растровый шрифт Minecraft Java Edition. Убрали полупрозрачные стыки внутри букв. Нажатия стиков теперь легко отличить от кнопок L и R.
-- **Меню.** Сундук с играми, эндер-сундук, шалкер и проигрыватель получили одинаковые рамки слотов. В сетке из 27 ячеек, настройках, быстром меню, сведениях об игре и меню питания теперь те же цвета и подсветка выбора.
-- **Библиотека.** В коротких списках иконки больше не повторяются. Исправили ошибку выбора игры при прокрутке через начало или конец списка во время загрузки сведений.
-- **Запуск.** Обложка вылетает из выбранной ячейки и сжимается в искру. В течение полусекунды запуск можно отменить кнопкой **B**.
-- **Комната.** Выбрать кровать можно по обеим половинам. Чтобы разбудить кота, наведите прицел прямо на него. При выборе кровати кот продолжит спать.
-- **Уведомления.** Пока открыто быстрое меню, уведомления появляются слева и оставляют кнопки на виду.
-
-</details>
-
-![Экран блокировки ночью](docs/screenshots/lock-night.png)
+| Прогулки кота | Карта мира |
+| --- | --- |
+| ![Кот рядом с кроватью](docs/v1/cat.jpg) | ![Три локации](docs/v1/map.jpg) |
 
 ## Установка
 
-[MineNX HOME 0.24.1](https://github.com/Adamqqaa/MineNX/releases/tag/v0.24.1-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
+[MineNX HOME 1.0.0](https://github.com/Adamqqaa/MineNX/releases/tag/v1.0.0-home) заменяет системное меню. Понадобятся Atmosphère, работающий Homebrew Menu и интернет на Switch. Toggle сам скачает архив и при первой установке сохранит исходные файлы. Устанавливать CardsNX или распаковывать ZIP вручную не нужно.
 
 ![MineNX Toggle 1.2 с предпросмотром комнаты, версией HOME и статусом замены HOME](docs/screenshots/toggle.png)
 
@@ -401,7 +357,13 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 В разделе «Плейлисты» **X** добавляет ссылку на текущую песню с SD. Оставьте исходный файл на месте. **A** открывает список, **Y** меняет название, **Минус** переносит список в скрытую папку `.removed-…`. Переименовать или убрать можно только пустой список или список из ссылок. Папка Downloads зарезервирована.
 
-В разделе «Очередь» **X** добавляет трек в конец, **Y** отменяет последнее добавление, **A** включает выбранный трек. Очередь вмещает до 32 песен и действует до выхода из HOME.
+В проигрывателе **вверх / вниз** перематывают трек на десять секунд, если формат поддерживает перемотку. Для обложки положите рядом с песней JPEG с тем же именем или файл `cover.jpg` в её папку. Поддерживаются изображения до 512 × 512 пикселей и 512 КиБ.
+
+В разделе «Очередь» **ZR** переключает библиотеку, следующие треки и избранное. **Y** добавляет песню в избранное или убирает из него. **A** включает выбранное, **X** добавляет песню в очередь на текущий сеанс. В ней до 32 треков. В списке следующих треков **X** убирает выбранную песню, **влево / вправо** меняют её позицию. При прокрутке выделение остаётся на экране.
+
+| Библиотека музыки | Следующие треки |
+| --- | --- |
+| ![Треки и избранное](docs/v1/queue.jpg) | ![Очередь](docs/v1/next.jpg) |
 
 | Поиск музыки | Плейлисты |
 | --- | --- |
@@ -419,7 +381,7 @@ Toggle сверяет размер и SHA-256 с [updates/home.txt](updates/home
 
 Полоска опыта показывает заряд батареи. Левый и правый красные факелы загораются независимо при подключении соответствующего Joy-Con. Уведомления сообщают о подключении контроллера или питания и предупреждают о низком заряде.
 
-HOME 0.24.0 при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
+HOME при запуске выбирает язык Switch. Для ручного выбора откройте **Верстак → Графика → Язык**. Выберите **Системный**, чтобы снова использовать язык консоли.
 
 На верстаке **L / R** меняют вкладку, вверх и вниз выбирают строку, влево и вправо меняют значение. **B** сохраняет настройки при выходе.
 
@@ -447,6 +409,8 @@ HOME 0.24.0 при запуске выбирает язык Switch. Для ру�
 Если Toggle открывается, нажмите **Y → Y → X**. При чёрном экране полностью выключите Switch перед извлечением карты. При зависании удерживайте POWER около 20 секунд. Сохраните на компьютере `MineNX-boot.log` из корня карты, если он появился.
 
 Чтобы отключить прежнюю подмену HOME, перенесите папку `atmosphere/contents/0100000000001000` с карты на компьютер и сохраните её. Это отключит и другие модификации HOME в этой папке. Не трогайте остальные папки. Безопасно извлеките карту и загрузите ту же конфигурацию Atmosphère. Если папки нет, не переносите другие каталоги наугад.
+
+Для восстановления на компьютере подключите карту и выполните `python3 tools/restore_home.py /путь/к/SD`. Проверьте путь назначения. Добавьте `--apply`, чтобы [утилита](tools/restore_home.py) перенесла папку замены HOME и файл версии Toggle в резервную папку. Это отключит все модификации HOME из этой папки.
 
 ## Сборка из исходников
 

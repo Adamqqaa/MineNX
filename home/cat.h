@@ -5,6 +5,26 @@ extern const U catPixels[];
 static U catPixels[64*32];
 #endif
 static float attention;
+static float catX=1,catZ=3.49f,catBase=.5625f,catYaw,standing,stride,ground=.5625f;
+static void walkPose(void){
+ float t=catWalk?fmodf(seconds,54.f):0;
+ if(preview&&setting==26)t=0;
+ // Jump from the long side of the mattress, walk down the empty aisle and return.
+ float away=ease((t-11)*1.6f)-ease((t-30)*1.6f);
+ float forward=clamp((t-13)/5,0,1),back=clamp((t-24)/5,0,1);
+ float jump=4*away*(1-away);
+ standing=ease(t-9)-ease(t-31);
+ catX=1-2.32f*(forward-back);
+ catZ=3.49f-1.42f*away;
+ ground=away>.5f?.008f:.5625f;
+ catBase=.5625f*(1-away)+.008f*away+.42f*jump;
+ catYaw=PI*(-.5f*ease(t-10)-.5f*ease(t-12)+ease((t-21)*.6f)+.5f*ease(t-29)-.5f*ease(t-31));
+ stride=((t>13&&t<18)||(t>24&&t<29))?sinf(4*PI*t):0;
+}
+static Vec catPoint(float x,float y,float z){
+ float co=cosf(catYaw),si=sinf(catYaw);
+ return (Vec){catX+x*co-z*si,catBase+y,catZ+x*si+z*co};
+}
 static bool catHit,checkCat;
 
 // The camera is at (0,1.62,.65) while exploring. Intersect the mattress
@@ -80,7 +100,7 @@ static void part(float x,float y,float z,float w,float h,float depth,int u,int v
  for(int i=0;i<8;i++){
   float X=(i&1?-.5f:.5f)*w,Y=(i&2?-.5f:.5f)*h,Z=(i&4?-.5f:.5f)*depth;
   float f=Z*cp-Y*sp,up=Y*cp+Z*sp;
-  p[i]=(Vec){1+.05f*(x+X*co+f*si),.5625f+.05f*(y+up),3.49f-.05f*(z+f*co-X*si)};
+  p[i]=catPoint(.05f*(x+X*co+f*si),.05f*(y+up+standing*4.2f),-.05f*(z+f*co-X*si));
  }
  if(body){
   patch(p,4,0,5,1,20,6,6,16,1.04f);
@@ -100,28 +120,36 @@ static void part(float x,float y,float z,float w,float h,float depth,int u,int v
 static void bedCat(bool freeLook){
  catHit=false;
  if(!catBuffer)return;
- P q=view((P){1,.82f,3.49f,0,0});
+ walkPose();
+ P q=view((P){catX,catBase+.26f+.21f*standing,catZ,0,0});
  if(q.z<-.98f||fabsf(q.x)>q.z+1.6f||fabsf(q.y)>.57f*q.z+1.3f)return;
  checkCat=freeLook&&q.z>0&&fabsf(q.x)<.85f&&fabsf(q.y)<.85f;
  nf=0;
  Ui plane[4];int shadow=1;
  for(int k=0;k<4;k++){
-  P p=view((P){k&1?1.64f:.32f,.565f,k&2?3.13f:3.85f,0,0});
+  Vec shadowPoint=catPoint(k&1?.64f:-.68f,0,k&2?-.36f:.36f);
+  P p=view((P){shadowPoint.x,ground+.003f,shadowPoint.z,0,0});
   if(p.z<.1f){shadow=0;break;}
   P v=proj(p);
   plane[k]=(Ui){2*v.x,2*v.y,1.001877f-.120113f*v.z,k&1?992:960,k&2?848:832,~0u};
  }
  if(shadow)for(int j=0;j<6;j++)ui[used++]=plane[(int[]){0,2,1,1,2,3}[j]];
- float breath=.12f*sinf(seconds*2.35f),wake=ease(attention);
+ float breath=.12f*sinf(seconds*2.35f),wake=fmaxf(standing,ease(attention));
  float nod=3.88f+wake*2.35f+breath*.4f,turn=-.23f+.12f*wake;
  float twitch=.38f*powf(fmaxf(0,cosf(seconds*1.6f)),8);
  float cycle=fmodf(seconds,34.f);
  float stretch=sceneEffects?(1-wake)*ease((cycle-24.f)*.9f)*ease((28.f-cycle)*.9f):0;
- float groom=sceneEffects?wake*ease(cycle-10.f)*ease(15.f-cycle):0;
+ float groom=sceneEffects?(1-standing)*wake*ease(cycle-10.f)*ease(15.f-cycle):0;
  nod+=stretch*.55f-groom*(.46f+.32f*cosf(seconds*6));
  turn+=.28f*groom;
  // Tucked paws, body and two hinged tail segments.
- for(int i=0;i<2;i++)part(5.2f+i*2.25f,1+(i?groom*2.6f:0),2.4f+stretch*1.4f+(i?groom*1.8f:0),2,2,5,40,0,2,10,2,0,0,0);
+ if(standing>.02f){
+  for(int j=0;j<4;j++){
+   float step=stride*((j==0||j==3)?1:-1);
+   part((j<2?4.7f:-6.1f)+step*1.65f,-2.1f*standing+fmaxf(step,0)*.64f,
+        (j&1)?1:-2.5f,1.8f,4.2f*standing,1.8f,40,0,2,10,2,0,0,0);
+  }
+ }else for(int i=0;i<2;i++)part(5.2f+i*2.25f,1+(i?groom*2.6f:0),2.4f+stretch*1.4f+(i?groom*1.8f:0),2,2,5,40,0,2,10,2,0,0,0);
  part(-.9f,2.4f+breath*.5f,-.8f,15,4.8f+breath,5.6f,0,0,0,0,0,0,0,1);
  part(-8.8f,.59f,.9f,1.1f,1.1f,6,0,15,1,8,1,.08f,0,0);
  float swing=.06f*sinf(seconds*2.1f)+twitch;

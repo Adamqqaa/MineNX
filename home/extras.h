@@ -99,6 +99,9 @@ static void drawQuick(void){
   textAt(b,1204-textWidth(b),y+12,menuAccent());
  }
  layoutHints(tr("A  Выбрать     B  Назад"),780,620,true);
+#ifdef MINENX_HOME
+ drawNowPlaying();
+#endif
  if(noticeTime>0)label(notice,680,1,~0u);
 }
 static void contextField(int line,const char *key,const char *value){

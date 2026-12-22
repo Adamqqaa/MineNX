@@ -96,6 +96,10 @@ for x in (-5,-4,4,5):
 box(-3,2,-19,7,.375,.375,9)
 lights=[(-2.5,2,-16.5),(3.5,2,-16.5)]
 for pos in lights:lamp(*pos)
+# Raised snow banks leave the central stream open.
+for x,z,w in [(-14,-33,6),(7,-36,8),(-12,-22,5),(10,-24,7)]:
+ box(x,0,z,w,1,4,8)
+ box(x+1,1,z,w-2,1,2,8)
 bake(first,lights)
 end()
 start("DESERT")
@@ -118,6 +122,11 @@ for x,z,w in [(5,-17,4),(8,-19,4),(11,-22,5)]:
 # Terraced outcrop above the right bank.
 for j in range(5):
  box(8+j,3+j,-34+j,11-2*j,1,10-2*j,13,12)
+# Wind-carved steps continuing the distant ridge, behind the arch.
+for x,w,h in [(-18,10,5),(-8,8,2),(0,9,3),(9,14,6)]:
+ for j in range(h):
+  width=w-2*j
+  if width>0:box(x+j,j,-43+j,width,1,7-j,13,12)
 bake(first,[])
 end()
 start("GROVE")

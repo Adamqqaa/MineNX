@@ -4,10 +4,10 @@ static const char*cats[]={"Рыжий","Чёрный","Смокинг","Брит
 static const char*woods[]={"Вишня","Дуб","Берёза","Ель","Тёмный дуб","Мангровое"};
 static const char*artNames[]={"Пейзаж","Ацтек","Албан"};
 
-static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир","Консоль"};
-static const int tabKeys[5][6]={{0,1,2,9,27,28},{3,4,12,11,24,25},{6,7,8,10,29},{13,14,15,16,17,18},{19,20,21,22,23,26}};
+static const char*settingTabs[]={"Графика","Интерфейс","Звук","Комната","Мир","Консоль","MineNX"};
+static const int tabKeys[7][6]={{0,1,2,9,27,28},{3,4,12,11,24,25},{6,7,8,10,29},{13,14,15,16,17,18},{19,20,21,22,23,26},{0},{30,31,32,33,34,35}};
 static int settingsPage,settingsRow,bookPage;
-static int rowCount(void){if(!settingsPage)return 6;if(settingsPage==2)return 5;return (settingsPage==1||settingsPage>=3)?6:4;}
+static int rowCount(void){return settingsPage==2?5:6;}
 static int rowOption(void){return settingsPage==5?-1:tabKeys[settingsPage][settingsRow];}
 static const char *timesOfDay[]={"День","Ночь","Часы Switch"};
 static const char *skies[]={"Ясно","Дождь","Переменная","Гроза"};
@@ -143,7 +143,7 @@ static void showBook(void){
 }
 static void changeSetting(int step){
  if(setting<0)return;
- int i=setting,*v=options[i];if(i==23||i==26)return;
+ int i=setting,*v=options[i];if(i==23||i==26||i>=34)return;
  if(i==24||i==25)*v=clamp(*v+step*5,i==24?50:30,limits[i]);
  else if(i==8||i==10||i==12)*v=clamp(*v+step*(i==12?5:1),i==12?25:0,i==12?200:100);
  else *v=mod(*v+step,limits[i]+1);
@@ -154,6 +154,7 @@ static void changeSetting(int step){
 static const char*choice(int i,char*b){
  int v=*options[i];
  switch(i){
+ case 34:case 35:return tr("Открыть  >");
  case 27:return v?languageNames[v-1]:tr("Системный");
  case 19:return tr(places[v]);case 20:return tr(plants[v]);case 21:return v==2?tr("Свой скин"):v?tr("Стив"):tr("Нет");case 23:return skinBusy?tr("Загрузка"): tr("A  Ввести");
  case 0:return tr(timesOfDay[v]);case 9:return tr(skies[v]);
@@ -166,15 +167,21 @@ static const char*choice(int i,char*b){
  }
 }
 #ifdef MINENX_HOME
-#define TAB_COUNT 6
+#define TAB_COUNT 7
 static void drawConsole(void);
 #else
 #define TAB_COUNT 5
 #endif
 static void drawSettings(void){
  menuTitle(tr("Настройки"),TABLE_ITEM,42);
- const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM,BOX_ITEM};
- int tabWidth=TAB_COUNT==6?198:220,left=640-tabWidth*TAB_COUNT/2;
+ // Nine crafting cells mark the active page on the workbench.
+ for(int i=0;i<9;i++){
+  int x=62+i%3*17,y=28+i/3*17;
+  rectangle(x,y,15,15,rgb(24,18,30));
+  rectangle(x+2,y+2,11,11,i==settingsPage?rgb(255,209,94):rgb(78,128,119));
+ }
+ const int icons[]={CLOCK_ICON,TABLE_ITEM,DISCIMG+track%4,BED_ITEM,WOOD_ITEM,BOX_ITEM,CHEST_ITEM};
+ int tabWidth=TAB_COUNT==7?174:220,left=640-tabWidth*TAB_COUNT/2;
  enderFrame(left,105,tabWidth*TAB_COUNT,68,2,false);
  for(int k=0;k<TAB_COUNT;k++){
   int x=left+tabWidth*k;int active=k==settingsPage;
@@ -212,7 +219,7 @@ static void drawSettings(void){
   if(slider)textAt(val,1010-textWidth(val),y+15,menuAccent());
   else{
    fitText(val,754,y+15,220,true,menuAccent());
-   if(on&&i!=23&&i!=26){textAt("<",731,y+15,rgb(255,255,160));textAt(">",984,y+15,rgb(255,255,160));}
+   if(on&&i!=23&&i!=26&&i<34){textAt("<",731,y+15,rgb(255,255,160));textAt(">",984,y+15,rgb(255,255,160));}
   }
  }
  keyHints(saveError?tr("Ошибка записи на SD"):settingsPage==4?tr("Y  Удерживать для просмотра     A  Выбрать     B  Сохранить"):tr("L / R  Раздел      Вверх / вниз  Выбор      Влево / вправо  Изменить      B  Сохранить"),652);
@@ -232,7 +239,7 @@ static void drawLaunch(void){
  float t=clamp(launchAge/.48f,0,1),move=launchCurve(t/.68f);
  // Let the cover lift clear of its old slot, then collapse into a single spark.
  float shrink=launchCurve((t-.53f)/.37f);
- int side=(launchOrigin.size+(208-launchOrigin.size)*move)*(1-shrink);
+ int side=(launchOrigin.size+(236-launchOrigin.size)*move)*(1-shrink);
  int x=launchOrigin.x+(640-launchOrigin.x)*move;
  int y=launchOrigin.y+(360-launchOrigin.y)*move-52*4*move*(1-move);
  rectangle(0,0,1280,720,rgba(255*launchCurve(t/.78f),7,9,16));
@@ -254,7 +261,9 @@ static void drawLaunch(void){
  }
  if(side>2){
   int slot=slotOf(launchEntry);
-  rectangle(x-side/2-3,y-side/2-3,side+6,side+6,rgb(13,22,28));
+  int edge=(int)(side*.055f);
+  for(int j=edge;j>0;j-=2)rectangle(x-side/2+j,y-side/2+j,side,side,j>edge/2?rgb(31,19,38):rgb(71,53,80));
+  enderSlot(x-side/2-6,y-side/2-6,side+12,1);
   sprite(slot<0?hotItem(launchHB?8:0):NIMG+256+slot,x-side/2,y-side/2,side,side);
  }
  float spark=launchCurve((t-.72f)/.14f)*(1-launchCurve((t-.86f)/.14f));
